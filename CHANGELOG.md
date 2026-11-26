@@ -21,7 +21,13 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Russian interface** — choose Russian in Settings for translated menus, views and dialogs, with counts worded for Russian, such as «3 сцены» and «5 сцен». A new installation on a Russian system starts in Russian, and the AI Assistant answers in Russian by default. EPUB exports of Russian books describe their accessibility in Russian. Translation by @wildfool31-hue.
+
+### Fixed
+
+- With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.
 
 ---
 
