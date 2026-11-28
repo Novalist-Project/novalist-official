@@ -18,13 +18,19 @@ function queueWritingChanges() {
         entry.normalized = window.cleanContentRoot(entry.root);
     }
     state.dirty.clear();
+    // An edit begins where its first input found the caret, so undo returns
+    // there. Only an edit no input announced still begins where the previous
+    // one ended. The next edit records its own start: carried over, this one
+    // would send its undo to wherever the writer last worked.
+    const beforeSelection = state.beforeSelection || state.endSelection || null;
+    state.beforeSelection = null;
     if (!changes.length) return;
     const annotationTransfers = state.annotationTransfers?.splice(0) || [];
+    state.endSelection = window.getWritingSelection();
     state.pending.push({ id: crypto.randomUUID(), context: state.context, origin: state.origin,
         kind: state.kind || 'input', changes, annotationChanges: [],
         ...(annotationTransfers.length ? { annotationTransfers } : {}),
-        beforeSelection: state.beforeSelection, afterSelection: window.getWritingSelection() });
-    state.beforeSelection = window.getWritingSelection();
+        beforeSelection, afterSelection: state.endSelection });
     state.kind = 'input';
 }
 
@@ -158,9 +164,10 @@ function confineWritingSelection({ root, range }) {
 
 function writingBeforeInput(event) {
     const state = window.NovalistWritingDocument;
-    if (!state.enabled || window.NovalistEditorState.isComposing || event.defaultPrevented ||
-        event.target.closest?.('[data-editor-chrome]')) return;
+    if (!state.enabled || event.defaultPrevented || event.target.closest?.('[data-editor-chrome]')) return;
+    const started = state.beforeSelection;
     state.beforeSelection ||= window.getWritingSelection();
+    if (window.NovalistEditorState.isComposing) return;
     restoreWritingRootCaret();
     if (event.inputType === 'historyUndo' || event.inputType === 'historyRedo') {
         event.preventDefault();
@@ -192,7 +199,11 @@ function writingBeforeInput(event) {
     const backwards = event.inputType.endsWith('Backward');
     if (backwards) prefix.setEnd(current.range.startContainer, current.range.startOffset);
     else prefix.setStart(current.range.endContainer, current.range.endOffset);
-    if (!prefix.toString()) event.preventDefault();
+    if (!prefix.toString()) {
+        event.preventDefault();
+        // Nothing was deleted, so no edit begins at the edge of the scene.
+        state.beforeSelection = started;
+    }
 }
 
 function prepareWritingPaste() {
@@ -232,7 +243,7 @@ function writingClipboard(event) {
     if (!ranges.length || window.getSelection().isCollapsed) return;
     const fragments = ranges.map(({ root, range }) => writingSelectedContent(root, range));
     event.preventDefault();
-    event.clipboardData.setData('text/html', fragments.map(root => root.innerHTML).join(''));
+    event.clipboardData.setData('text/html', window.novalistClipboardMark + fragments.map(root => root.innerHTML).join(''));
     event.clipboardData.setData('text/plain', fragments.map(root => window.writingSceneText(root).replace(/\n$/, '')).join('\n'));
     if (event.type === 'cut') {
         if (window.NovalistEditorState.suggestionMode) window.markSelectionDeleted();

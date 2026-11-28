@@ -178,7 +178,7 @@ The [Exposé](32-expose.md) view has its own Title / Section / Body buttons, bec
 Right-click inside the text. The menu is about **the thing under the pointer**, which is what a right-click menu is for:
 
 - **Spelling and grammar suggestions** — on an underlined word or passage: the corrections, and **Add to Dictionary** for a name the spell check keeps flagging.
-- **Cut / Copy / Paste / Select All** — pasting strips foreign formatting and keeps only basic bold/italic/underline and alignment.
+- **Cut / Copy / Paste / Select All** — pasting strips foreign formatting and keeps only basic bold/italic/underline and alignment. Pasted text keeps the paragraphs it had where it was copied and gains none: words copied from the middle of a sentence join the sentence at the caret, and the line breaks a web page or a word processor uses to lay out its own markup do not arrive as blank lines.
 - **Peek at entity under caret** (`Ctrl+Shift+E`) — appears only when the caret is on a linked Codex name, and opens its [hover card](#entity-hover-cards). Hovering with the pointer still works; this is the way to reach the same card without one, which on a touch screen or by keyboard was previously not possible at all. It used to be a button on the writing bar that appeared and disappeared as the caret moved past names.
 
 Then two named submenus, so a family of commands sits behind its name rather than lengthening the list:

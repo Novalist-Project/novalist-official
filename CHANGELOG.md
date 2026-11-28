@@ -31,6 +31,9 @@ could encounter in a previously released version.
 
 ### Fixed
 
+- Pasting formatted text from a web page, a word processor or Novalist itself no longer adds empty paragraphs around it or line breaks inside it, and bold and italic pasted from Word keep their face.
+- In Page view, undo and redo no longer scroll the text away from where you are working, and undo puts the caret back where the undone change was made instead of at an earlier edit.
+- Undoing or redoing a scene break, chapter heading or inserted chapter keeps your place and the caret instead of jumping to the top of the document, no longer empties the editor in scene or chapter scope, and no longer shrinks the Page view zoom.
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.
 - Clicking Settings while Settings was already open made the Back link disappear. It now takes you back to the view you came from, and opening a particular section from inside Settings keeps the Back link, even if you stay on the page at the unsaved-edits prompt.
 - In a right-to-left interface, places nested inside other places in the Codex are indented under their parent again, as are nested rows in the map layer list, the Structure view, the manuscript import mapping, the status bar overview, Drafts and Git history.

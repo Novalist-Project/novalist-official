@@ -79,7 +79,10 @@ for (const surface of ['scene', 'manuscript'] as const) {
         '<table><tbody><tr><td>First cell</td> <td>Second cell</td></tr></tbody></table>')
       root.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
     })
-    await expect(editor).toContainText('First item\nSecond item')
+    // The items stay apart as list items; the line breaks that formatted the
+    // source would paint as a blank line between them under pre-wrap.
+    await expect(editor.locator('li')).toHaveText(['First item', 'Second item'])
+    expect(await editor.locator('ul').evaluate(list => list.textContent)).toBe('First itemSecond item')
     await expect(editor).toContainText('First cell Second cell')
   })
 }

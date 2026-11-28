@@ -80,7 +80,7 @@ function normalizePastedBlocks(container) {
 
 function sanitizePastedHtml(html) {
     const tmp = document.createElement('div');
-    tmp.replaceChildren(window.sanitizeSceneFragment(html));
+    tmp.replaceChildren(window.pastedSceneFragment(html));
 
     // Remove all style attributes except basic formatting
     const allElements = tmp.querySelectorAll('*');
@@ -103,9 +103,10 @@ function sanitizePastedHtml(html) {
         if (style) {
             // Only keep font-weight, font-style, text-decoration, text-align
             const allowed = {};
-            if (/font-weight\s*:\s*bold/i.test(style)) allowed['font-weight'] = 'bold';
-            else if (el.matches('b,strong') && /font-weight\s*:\s*(normal|400)/i.test(style)) allowed['font-weight'] = 'normal';
-            if (/font-style\s*:\s*italic/i.test(style)) allowed['font-style'] = 'italic';
+            const weight = window.pastedStyleValue(style, 'font-weight');
+            if (/^bold/.test(weight)) allowed['font-weight'] = 'bold';
+            else if (el.matches('b,strong') && /^(normal|400)/.test(weight)) allowed['font-weight'] = 'normal';
+            if (/^italic/.test(window.pastedStyleValue(style, 'font-style'))) allowed['font-style'] = 'italic';
             if (/text-decoration\s*:\s*underline/i.test(style)) allowed['text-decoration'] = 'underline';
             const alignMatch = style.match(/text-align\s*:\s*(left|center|right|justify)/i);
             if (alignMatch) allowed['text-align'] = alignMatch[1];
@@ -168,7 +169,7 @@ function insertParagraphsWithLineBreaks(html) {
 function insertPastedContent(html, text) {
     if (!html && !text) return false;
     if (window.NovalistEditorState.suggestionMode) {
-        const proposed = text || window.writingSceneText(window.sceneContentFragment(html)).replace(/\n$/, '');
+        const proposed = text || window.writingSceneText(window.pastedSceneFragment(html)).replace(/\n$/, '');
         if (!proposed) return false;
         window.insertSuggested(proposed);
         window.NovalistEditorState.editor.dispatchEvent(new Event('input'));
