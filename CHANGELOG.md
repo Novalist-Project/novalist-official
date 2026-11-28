@@ -28,15 +28,19 @@ could encounter in a previously released version.
 ### Changed
 
 - **Font Family suggestions** — the font fields in Settings now suggest every font installed on your computer, with the bundled fonts first, so you can find and pick one without knowing its exact name. Type part of a name to narrow the list.
+- **Relationship targets** — a target written as a first name or as a comma-separated list now writes the matching row on every entry it names, exactly as the Relationships graph draws it. A name shared by two entries draws no line and writes nothing until it is spelled out in full.
+- **Inverse role box** — it now shows what the other entry calls the relationship when you come back, and editing it updates that entry's row instead of adding a second one.
 
 ### Fixed
 
-- Pasting formatted text from a web page, a word processor or Novalist itself no longer adds empty paragraphs around it or line breaks inside it, and bold and italic pasted from Word keep their face.
-- In Page view, undo and redo no longer scroll the text away from where you are working, and undo puts the caret back where the undone change was made instead of at an earlier edit.
-- Undoing or redoing a scene break, chapter heading or inserted chapter keeps your place and the caret instead of jumping to the top of the document, no longer empties the editor in scene or chapter scope, and no longer shrinks the Page view zoom.
+- A relationship added in the Codex could be lost when you left the entry: the other character got no matching row, the Relationships graph drew no line between them, and the inverse role was gone when you came back. Adding a relationship on the other character could then erase the link.
+- A chapter override relationship you were still typing when you left through the Go menu or a shortcut was not saved, and the target you typed in a relationship could disappear while Novalist was still suggesting the inverse role.
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.
 - Clicking Settings while Settings was already open made the Back link disappear. It now takes you back to the view you came from, and opening a particular section from inside Settings keeps the Back link, even if you stay on the page at the unsaved-edits prompt.
 - In a right-to-left interface, places nested inside other places in the Codex are indented under their parent again, as are nested rows in the map layer list, the Structure view, the manuscript import mapping, the status bar overview, Drafts and Git history.
+- Pasting formatted text from a web page, a word processor or Novalist itself no longer adds empty paragraphs around it or line breaks inside it, and bold and italic pasted from Word keep their face.
+- In Page view, undo and redo no longer scroll the text away from where you are working, and undo puts the caret back where the undone change was made instead of at an earlier edit.
+- Undoing or redoing a scene break, chapter heading or inserted chapter keeps your place and the caret instead of jumping to the top of the document, no longer empties the editor in scene or chapter scope, and no longer shrinks the Page view zoom.
 - A timeline event's span bar is drawn on a track as wide as its card, so bars on different cards share one scale instead of each being as wide as its title.
 
 ---

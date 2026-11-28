@@ -23,7 +23,9 @@ public sealed partial class Workspace
             await AcquireMetadataWriteAsync(counterpart, acquired, current =>
             {
                 target.Relationships = current?.Deserialize<List<EntityRelationship>>(options) ?? [];
-                RelationshipWriter.Apply(subject, subject.DisplayName, rows, [target]);
+                // Against every entry again, not this one alone: which entries
+                // a name means depends on who else is called that.
+                RelationshipWriter.Apply(subject, subject.DisplayName, rows, entities);
                 return JsonSerializer.SerializeToNode(target.Relationships);
             }, ct);
         }

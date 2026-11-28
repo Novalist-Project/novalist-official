@@ -18,6 +18,7 @@ internal static class ReadOnlyFileCachePolicy
         "entities/getAiPolicy",
         "entities/getReaderPolicy",
         "entities/relationshipSuggestions",
+        "entities/relationshipInverses",
         "entities/getStateOverrides",
         "entities/resolveState",
         "attachments/list",

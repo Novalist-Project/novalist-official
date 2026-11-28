@@ -4,6 +4,7 @@ import { rpc } from '../../rpc/client'
 import { useShellStore } from '../../stores/shellStore'
 import { useWikiStore } from '../../stores/wikiStore'
 import { useProjectStore } from '../../stores/projectStore'
+import { relationshipsWritten } from '../../stores/codexStore'
 import { layoutGraph, parentMap, siblingMap, NODE_SIZE, type GraphCharacter } from './layout'
 import { kinshipLabel, type KinshipRow } from './kinshipLabel'
 import { layoutFamilyTree } from './familyTree'
@@ -126,8 +127,11 @@ function useRelationshipData(rootId: string | null, depth: number, withScenes: b
     // flight. Without this the older one can land last and win, so the graph
     // snaps back to the narrower view it was already leaving.
     let current = true
-    void rpc
-      .request<GraphCharacter[]>('relationships/graph', [rootId, depth, withScenes])
+    // Arriving from a Codex entry, the row just typed there is still on its way
+    // to the backend. Asking first drew the graph from before it, with the two
+    // entries unconnected, and nothing ever asked again.
+    void relationshipsWritten()
+      .then(() => rpc.request<GraphCharacter[]>('relationships/graph', [rootId, depth, withScenes]))
       .then((all) => {
         if (!current) return
         typeOf.current = new Map(all.map((n) => [n.id, n.entityType]))
@@ -144,8 +148,8 @@ function useRelationshipData(rootId: string | null, depth: number, withScenes: b
   // Every entry, only to fill the "centre on" picker: the graph itself may be
   // showing a neighbourhood, and you have to be able to jump out of it.
   useEffect(() => {
-    void rpc
-      .request<GraphCharacter[]>('relationships/graph', [null, 4, false])
+    void relationshipsWritten()
+      .then(() => rpc.request<GraphCharacter[]>('relationships/graph', [null, 4, false]))
       .then(setAllNodes)
       .catch(() => setAllNodes([]))
   }, [])
