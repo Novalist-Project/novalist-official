@@ -339,7 +339,7 @@ In [Settings](23-settings.md) → Editor:
 - **Page View** renders the editor as a book-style page (also toggleable under **Writing options** on the writing bar). The paper opens fitted to the pane. Zoom enlarges or reduces the whole sheet, preserving margins, line breaks and page breaks. Scroll horizontally if a magnified page exceeds the pane width.
 - Enabling **Book Width** applies the selected format's text measure or custom text-block width and uses **Book Font** and **Book Font Size**, just as in the previous scene editor. Turning it off restores **Editor Font** and **Editor Font Size**. Page View uses A4 paper by default. With Book Width enabled, it uses the selected book format or a sheet sized around your custom text block.
 - **Book Paragraph Spacing** adds book-like vertical spacing.
-- **Font Family** and **Font Size** control the regular editing view. New projects start on Newsreader at 17px — the app's own text face, bundled so it is always available — but the field takes any family installed on your machine.
+- **Font Family** and **Font Size** control the regular editing view. New projects start on Newsreader at 17px — the app's own text face, bundled so it is always available — but the field takes any family installed on your machine and suggests them all as you type. **Book Font** works the same way.
 
 All of this is purely visual — it doesn't change what gets exported. For export styling see [Export](20-export.md).
 

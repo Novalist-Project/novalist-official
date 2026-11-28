@@ -5,8 +5,8 @@
 .structure-act { padding: var(--nl-space-md) var(--nl-space-sm); border-bottom: var(--nl-space-hairline) solid var(--nl-border); }
 .structure-act strong { font-size: var(--nl-font-title); }
 .structure-chapter { padding: var(--nl-space-md); background: var(--nl-surface-input); border-radius: var(--nl-radius-md); }
-.structure-chapter-row { margin-left: var(--nl-space-md); }
-.structure-scene-row { margin-left: var(--nl-space-xl); }
+.structure-chapter-row { margin-inline-start: var(--nl-space-md); }
+.structure-scene-row { margin-inline-start: var(--nl-space-xl); }
 .structure-scene { padding: var(--nl-space-md); border: var(--nl-space-hairline) solid var(--nl-border); border-radius: var(--nl-radius-md); }
 .structure-scene.selected { border-color: var(--nl-accent); }
 .structure-scene.inactive { opacity: var(--nl-writing-dim-opacity); }

@@ -190,7 +190,7 @@
 }
 
 .status-overview-scene .status-overview-name {
-  padding-left: var(--nl-space-lg);
+  padding-inline-start: var(--nl-space-lg);
   color: var(--nl-text-dim);
 }
 

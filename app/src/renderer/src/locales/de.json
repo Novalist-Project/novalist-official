@@ -1027,6 +1027,8 @@
     "contextualTipsDesc": "Zeigt kurze, ausblendbare Hinweise, wenn eine Funktion wie Focus Peek erstmals verfügbar wird. Erledigte und geschlossene Hinweise bleiben ausgeblendet.",
     "accessibleFont": "Schriftart im Editor",
     "accessibleFontHint": "Die Liste nennt Schriften, die auf Lesbarkeit ausgelegt sind – OpenDyslexic, Atkinson Hyperlegible, Lexend – neben den üblichen. Novalist liefert sie nicht mit; die gewählte Schrift muss auf diesem Rechner installiert sein.",
+    "fontListInstalledHint": "Die Liste enthält alle auf diesem Computer installierten Schriften. Zum Eingrenzen das Feld leeren und einen Teil des Namens eingeben.",
+    "fontListFallbackHint": "Die Liste schlägt gängige Schriften vor, von denen nicht alle installiert sein müssen. Der Name jeder auf diesem Gerät vorhandenen Schrift lässt sich eintippen.",
     "useHighContrast": "Zum Thema „High Contrast“ wechseln",
     "highContrastHint": "Ein mitgeliefertes Thema mit stärkerem Kontrast zwischen Text und Hintergrund. Unter Darstellung jederzeit umschaltbar.",
     "readAloudNoVoices": "Ihr System stellt Novalist keine Sprachstimmen bereit. Siehe den Hinweis unten, welche Art Sie installieren müssen.",

@@ -6,7 +6,7 @@ This page states plainly what Novalist does for readers and writers with access 
 
 Everything here is in **Settings → Editor**, and every one of them applies to the scene editor, to [Manuscript mode](10-manuscript.md), and to the [Exposé](32-expose.md).
 
-- **Font Family** — any typeface installed on the machine, including an accessible face such as Atkinson Hyperlegible or OpenDyslexic once you install it. Novalist bundles Newsreader, Fraunces and Courier Prime; anything else has to be present on the system, because a font is a licensed binary and Novalist ships only the three it has licences for.
+- **Font Family** — any typeface installed on the machine, including an accessible face such as Atkinson Hyperlegible or OpenDyslexic once you install it. The field suggests every font installed on this computer (clear it and type part of a name to narrow the list). Novalist bundles Newsreader, Fraunces and Courier Prime; anything else has to be present on the system, because a font is a licensed binary and Novalist ships only the three it has licences for.
 - **Font Size** — 8 to 36 pixels.
 - **Line Height** — 1 to 2.5. Opening the lines up is usually the single most effective change for text that is hard to track.
 - **Letter Spacing** — -1 to 4 pixels.

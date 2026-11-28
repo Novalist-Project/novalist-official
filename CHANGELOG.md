@@ -25,9 +25,16 @@ could encounter in a previously released version.
 
 - **Russian interface** — choose Russian in Settings for translated menus, views and dialogs, with counts worded for Russian, such as «3 сцены» and «5 сцен». A new installation on a Russian system starts in Russian, and the AI Assistant answers in Russian by default. EPUB exports of Russian books describe their accessibility in Russian. Translation by @wildfool31-hue.
 
+### Changed
+
+- **Font Family suggestions** — the font fields in Settings now suggest every font installed on your computer, with the bundled fonts first, so you can find and pick one without knowing its exact name. Type part of a name to narrow the list.
+
 ### Fixed
 
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.
+- Clicking Settings while Settings was already open made the Back link disappear. It now takes you back to the view you came from, and opening a particular section from inside Settings keeps the Back link, even if you stay on the page at the unsaved-edits prompt.
+- In a right-to-left interface, places nested inside other places in the Codex are indented under their parent again, as are nested rows in the map layer list, the Structure view, the manuscript import mapping, the status bar overview, Drafts and Git history.
+- A timeline event's span bar is drawn on a track as wide as its card, so bars on different cards share one scale instead of each being as wide as its title.
 
 ---
 

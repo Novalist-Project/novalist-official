@@ -1,5 +1,6 @@
 import { ArrowLeft, Search, X } from 'lucide-react'
 import { type SettingsSection } from '../../stores/settingsStore'
+import { useShellStore } from '../../stores/shellStore'
 import './settings.css'
 import './settings-mobile.css'
 import { SettingsFields } from './SettingsFields'
@@ -15,7 +16,7 @@ import {
   type SettingsSectionMetadata
 } from './settingsRegistry'
 import { settingsSectionBodies } from './settingsSectionBodies'
-import { ACCESSIBLE_FONTS, SYSTEM_FONTS } from './settingsTypography'
+import { useFontChoices } from './settingsFonts'
 import { ResolvedSection, Scope, SectionBodyDef } from './settingsViewTypes'
 import { useSettingsModel } from './useSettingsModel'
 import { useContentTransition } from '../../shell/useContentTransition'
@@ -32,6 +33,8 @@ export function SettingsView(): React.JSX.Element {
     selectedSection, setSelectedSection, sectionSurfaceRef, sectionsRef,
     availableMetadata, searchResults
   } = useSettingsModel()
+
+  const fonts = useFontChoices()
 
   if (!view) return <div className="main-placeholder">{t('shell.backendConnecting')}</div>
 
@@ -81,17 +84,23 @@ export function SettingsView(): React.JSX.Element {
 
   const fontDatalist = (
     <datalist id="settings-fonts">
-      {[...SYSTEM_FONTS, ...ACCESSIBLE_FONTS].map((f) => (
+      {fonts.choices.map((f) => (
         <option key={f} value={f} />
       ))}
     </datalist>
+  )
+
+  const fontHint = (
+    <div className="settings-hint">
+      {t(fonts.installed ? 'settings.fontListInstalledHint' : 'settings.fontListFallbackHint')}
+    </div>
   )
 
   const sectionBodies: SectionBodyDef[] = settingsSectionBodies({
     projectName, t, closeProjectFromSettings, scopeToggle,
     eff, update, scopeFor, themes,
     uiScale, setUiScale, resetUiScale, assetDirs,
-    fontDatalist, systemVoices, voices, writingLanguage,
+    fontDatalist, fontHint, systemVoices, voices, writingLanguage,
     isMobile, tipsEnabled, setTipsEnabled, view,
     project, updateProjectMeta, writingLanguages, displayInfoBusy,
     refreshDisplayInfo, displayInfo
@@ -125,12 +134,7 @@ export function SettingsView(): React.JSX.Element {
     return override ? isOverridden(override) : false
   }
 
-  const returnToOrigin = (): void => {
-    if (!destination.origin) return
-    const origin = destination.origin
-    setSettingsDestination({ section: activeSection?.key ?? 'appearance' })
-    setMainView(origin.view)
-  }
+  const returnToOrigin = (): void => useShellStore.getState().leaveSettings(activeSection?.key)
 
   // Phone navigation keeps the native-style drilldown, but its groups and
   // availability now come from the same registry as desktop.

@@ -4064,7 +4064,7 @@
 /* Indented rather than nested in the markup: the list stays one flat column,
    which is what keeps the dropdowns in a single readable line. */
 .import-mapping-row.nested {
-  margin-left: var(--nl-space-lg);
+  margin-inline-start: var(--nl-space-lg);
 }
 
 .import-mapping-title {

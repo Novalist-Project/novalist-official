@@ -1191,6 +1191,8 @@
     "contextualTipsDesc": "当焦点速览等功能首次可用时显示简短且可关闭的提示。已完成或关闭的提示不会再次打扰。",
     "accessibleFont": "编辑器字体",
     "accessibleFontHint": "列表中列出了为可读性设计的字体——OpenDyslexic、Atkinson Hyperlegible、Lexend——以及常用字体。Novalist 不附带这些字体，所选字体需已安装在本机。",
+    "fontListInstalledHint": "列表包含本机已安装的所有字体。清空输入框后输入名称的一部分即可缩小范围。",
+    "fontListFallbackHint": "列表给出常用字体，其中部分可能未安装。你也可以输入本设备上任何字体的名称。",
     "useHighContrast": "切换到高对比度主题",
     "highContrastHint": "内置主题，文字与背景对比更强。随时可在“外观”中切换回来。",
     "readAloudNoVoices": "系统未向 Novalist 提供任何语音。请参阅下方说明，了解应安装哪一类语音。",

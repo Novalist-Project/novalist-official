@@ -1156,6 +1156,8 @@
     "contextualTipsDesc": "Shows short, dismissible tips when a feature such as Focus Peek first becomes available. Completed and dismissed tips stay out of the way.",
     "accessibleFont": "Editor typeface",
     "accessibleFontHint": "The list names faces chosen for readability — OpenDyslexic, Atkinson Hyperlegible, Lexend — alongside the usual ones. Novalist does not bundle them, so the face you pick has to be installed on this machine.",
+    "fontListInstalledHint": "The list holds every font installed on this computer. Clear the field, then type part of a name to narrow it.",
+    "fontListFallbackHint": "The list suggests common typefaces, which may not all be installed. You can type the name of any font this device has.",
     "useHighContrast": "Switch to the High Contrast theme",
     "highContrastHint": "A bundled theme with stronger separation between text and background. You can switch back under Appearance at any time.",
     "readAloudNoVoices": "Your system is not offering any speech voices to Novalist. See the note below on which kind to install.",

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { parseSettingsDestination, setSettingsDestination } from '../views/settings/settingsNavigation'
+import { parseSettingsDestination, setSettingsDestination, useSettingsNavigation } from '../views/settings/settingsNavigation'
 import { isSettingsSectionKey } from '../views/settings/settingsRegistry'
 import { HOME_VIEW, MODE_VIEWS, modeOf, type Mode } from '../shell/modes'
 import { type MainView, type PaneView, type InspectorTab, type ShellState } from './shellTypes'
@@ -334,19 +334,42 @@ export const useShellStore = create<ShellState>((set, get) => ({
       set((s) => ({ ...showView(s, 'maps'), pendingMapNav: { mapId, pinId } }))
     ),
   clearPendingMapNav: () => set({ pendingMapNav: null }),
-  openSettings: (search = '') =>
+  openSettings: (search = '') => {
+    const shown = get()
+    // The Settings button pressed while Settings is in front means the writer
+    // is done there. Anything that names a destination is a request to go to
+    // it, and stays in Settings.
+    if (!search && shown.mainView === 'settings' && !shown.extView) {
+      get().leaveSettings()
+      return
+    }
     get().guardLeave(() => {
       const current = get()
       const parsed = parseSettingsDestination(search)
       const directSection = isSettingsSectionKey(search) ? { section: search } : null
       setSettingsDestination({
         ...(parsed ?? directSection ?? (search ? { query: search } : { section: 'appearance' })),
-        ...(current.mainView !== 'settings'
-          ? { origin: { view: current.mainView, labelKey: `shell.view.${current.mainView}` } }
-          : {})
+        // A destination asked for from inside Settings is not a new visit, so
+        // the way back still leads to wherever the writer was before it.
+        origin:
+          current.mainView === 'settings'
+            ? useSettingsNavigation.getState().destination.origin
+            : { view: current.mainView, labelKey: `shell.view.${current.mainView}` }
       })
       set((s) => ({ ...showView(s, 'settings'), settingsSearch: '' }))
-    }),
+    })
+  },
+  leaveSettings: (section) => {
+    const { destination } = useSettingsNavigation.getState()
+    const origin = destination.origin
+    if (!origin) return
+    // The way back is spent only once the writer has actually left: a leave
+    // they call off at the unsaved-edits prompt must still offer it.
+    get().guardLeave(() => {
+      setSettingsDestination({ section: section ?? destination.section ?? 'appearance' })
+      set((s) => showView(s, origin.view))
+    })
+  },
   setExtView: (extView) => set({ extView }),
   setBinderTab: (binderTab) => set({ binderTab }),
   toggleFocusMode: () => { blurFocusPanel(); set((s) => ({

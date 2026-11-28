@@ -49,7 +49,9 @@ function EntityRow({
   return (
     <button
       className={`codex-row${active ? ' active' : ''}${entity.isWorld ? ' codex-world' : ''}`}
-      style={depth > 0 ? { paddingLeft: `calc(var(--nl-space-md) + ${depth * 14}px)` } : undefined}
+      // The side a row starts on, not the left: in a right-to-left interface a
+      // left indent is at the far end of the row and the tree reads as flat.
+      style={depth > 0 ? { paddingInlineStart: `calc(var(--nl-space-md) * ${depth + 1})` } : undefined}
       draggable={drag !== undefined}
       onDragStart={() => drag?.onStart(entity.id)}
       onDragOver={(e) => drag && e.preventDefault()}
