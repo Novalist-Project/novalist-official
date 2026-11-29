@@ -88,7 +88,7 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
             installed = true;
             await workspace.OpenProjectAsync(destination);
             archive.Position = 0;
-            await workspace.AttachSharedProjectAsync(runtime.Id, runtime.Session.Updates, state, archive, ct);
+            await workspace.AttachSharedProjectAsync(runtime.Id, runtime.Session.Updates, state, archive, ct, joining: true);
             await RememberAsync(runtime, destination, ct);
             await SaveMergeBaseAsync(ct);
             await workspace.ReportCollaborationProgressAsync(new("complete", 0, 0, 0, 0));
@@ -155,8 +155,8 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
     internal async Task ReleaseAsync()
     {
         if (current is not { } runtime) return;
-        await runtime.DisposeAsync();
         current = null;
+        await runtime.DisposeAsync();
     }
 
     internal async Task FlushAsync()
@@ -237,12 +237,22 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
             session.Updates.HasPendingUpdates, Merge?.Conflicts.Count ?? 0);
         public async ValueTask DisposeAsync()
         {
-            await Stopping.CancelAsync();
-            await CompactionChecks;
-            Stopping.Dispose();
-            await session.DisposeAsync();
-            access.Dispose();
-            device.Dispose();
+            try
+            {
+                await Stopping.CancelAsync();
+                try { await CompactionChecks; }
+                catch (Exception error) when (error is not OutOfMemoryException)
+                {
+                    Extensions.Log.Warn($"Persistent compaction stop failed type={error.GetType().Name}.");
+                }
+            }
+            finally
+            {
+                Stopping.Dispose();
+                await session.DisposeAsync();
+                access.Dispose();
+                device.Dispose();
+            }
         }
     }
 }

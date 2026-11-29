@@ -162,6 +162,48 @@ function confineWritingSelection({ root, range }) {
     selection.addRange(range);
 }
 
+function isDeletableNode(node, backwards) {
+    if (!node) return false;
+    if (node.nodeType === Node.TEXT_NODE) return node.data.length > 0;
+    if (node.nodeType !== Node.ELEMENT_NODE || node.hasAttribute('data-editor-chrome')) return false;
+    if (node.nodeName === 'BR') {
+        if (!node.previousSibling && !node.nextSibling) return false;
+        if (!backwards && !node.nextSibling) return false;
+        return true;
+    }
+    if (node.matches('img,hr,table,sup')) return true;
+    if (node.classList.contains('nv-page')) return node.childNodes.length > 0;
+    if (node.matches('p,div,h1,h2,h3,h4,h5,h6,blockquote,ul,ol,li,pre,section')) return true;
+    return node.textContent.length > 0 || node.querySelector('img,hr,br,table,sup') !== null;
+}
+
+function hasDeletableBoundaryContent(root, range, backwards) {
+    let node = backwards ? range.startContainer : range.endContainer;
+    const offset = backwards ? range.startOffset : range.endOffset;
+    if (node.nodeType === Node.TEXT_NODE) {
+        if (backwards ? offset > 0 : offset < node.data.length) return true;
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+        if (backwards) {
+            for (let i = offset - 1; i >= 0; i--) {
+                if (isDeletableNode(node.childNodes[i], true)) return true;
+            }
+        } else {
+            for (let i = offset; i < node.childNodes.length; i++) {
+                if (isDeletableNode(node.childNodes[i], false)) return true;
+            }
+        }
+    }
+    while (node && node !== root) {
+        let sibling = backwards ? node.previousSibling : node.nextSibling;
+        while (sibling) {
+            if (isDeletableNode(sibling, backwards)) return true;
+            sibling = backwards ? sibling.previousSibling : sibling.nextSibling;
+        }
+        node = node.parentNode;
+    }
+    return false;
+}
+
 function writingBeforeInput(event) {
     const state = window.NovalistWritingDocument;
     if (!state.enabled || event.defaultPrevented || event.target.closest?.('[data-editor-chrome]')) return;
@@ -194,12 +236,8 @@ function writingBeforeInput(event) {
     }
     const current = ranges[0];
     if (!current || !current.range.collapsed || !event.inputType.startsWith('delete')) return;
-    const prefix = current.range.cloneRange();
-    prefix.selectNodeContents(current.root);
     const backwards = event.inputType.endsWith('Backward');
-    if (backwards) prefix.setEnd(current.range.startContainer, current.range.startOffset);
-    else prefix.setStart(current.range.endContainer, current.range.endOffset);
-    if (!prefix.toString()) {
+    if (!hasDeletableBoundaryContent(current.root, current.range, backwards)) {
         event.preventDefault();
         // Nothing was deleted, so no edit begins at the edge of the scene.
         state.beforeSelection = started;
@@ -211,8 +249,9 @@ function prepareWritingPaste() {
     const ranges = writingSelectedRanges();
     if (!ranges.length) return false;
     window.NovalistWritingDocument.beforeSelection ||= window.getWritingSelection();
-    if (ranges.length > 1) deleteWritingSelection();
-    else confineWritingSelection(ranges[0]);
+    if (ranges.length > 1) {
+        if (!window.NovalistEditorState.suggestionMode) deleteWritingSelection();
+    } else confineWritingSelection(ranges[0]);
     ensureWritingParagraph();
     return true;
 }

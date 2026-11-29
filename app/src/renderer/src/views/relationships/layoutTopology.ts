@@ -59,14 +59,15 @@ function classifyFamilyEdges(edges: Edge[], byId: Map<string, GraphCharacter>, w
     const isChild = matchesAny(e.role, childWords)
     const isPartner = !isParent && !isChild && matchesAny(e.role, partnerWords)
     const isSibling = !isParent && !isChild && !isPartner && matchesAny(e.role, siblingWords)
-    // "role" reads as from's role toward to: from is to's <role>.
+    // A row names what the target is to this entry: on Liam, "mother -> Amy"
+    // means Amy (e.to) is Liam's (e.from) parent, matching layout.ts:parentMap.
     if (isParent) {
-      link(parentOf, e.to.id, e.from.id)
-      link(childrenOf, e.from.id, e.to.id)
-    }
-    if (isChild) {
       link(parentOf, e.from.id, e.to.id)
       link(childrenOf, e.to.id, e.from.id)
+    }
+    if (isChild) {
+      link(parentOf, e.to.id, e.from.id)
+      link(childrenOf, e.from.id, e.to.id)
     }
     if (isPartner) addPartner(e.from.id, e.to.id)
     if (isParent || isChild || isPartner || isSibling) {

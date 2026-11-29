@@ -126,6 +126,9 @@ export function CodexNav({
       } else if (key === 'locked') await rpc.request('entities/setLocked', [entityType, entity.id, !entity.locked])
       else await rpc.request('entities/setIsWorld', [entity.id, !entity.isWorld])
       await useCodexStore.getState().refresh()
+      if (useCodexStore.getState().selectedId === entity.id) {
+        await useCodexStore.getState().select(entity.id)
+      }
     } catch (error) { useHostBridgeStore.getState().pushToast(String(error)) }
   }
 
@@ -259,7 +262,9 @@ export function CodexNav({
       ]
     }
     const seen = new Set<string>()
-    return roots.flatMap((r) => render(r, 0, seen))
+    const rendered = roots.flatMap((r) => render(r, 0, seen))
+    const orphaned = filtered.filter((e) => !seen.has(e.id))
+    return [...rendered, ...orphaned.flatMap((e) => render(e, 0, seen))]
   }
 
   let body: React.JSX.Element[]

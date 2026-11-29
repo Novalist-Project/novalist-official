@@ -19,7 +19,8 @@ public sealed partial class Workspace
         foreach (var target in result.Changed)
         {
             var path = SharedEntityPath(target);
-            var counterpart = ActiveFieldBindings.Single(other => other.Metadata?.Kind == "codex" && other.Path == path && other.Key == "relationships");
+            var counterpart = ActiveFieldBindings.FirstOrDefault(other => other.Metadata?.Kind == "codex" && other.Path == path && other.Key == "relationships");
+            if (counterpart is null) continue;
             await AcquireMetadataWriteAsync(counterpart, acquired, current =>
             {
                 target.Relationships = current?.Deserialize<List<EntityRelationship>>(options) ?? [];

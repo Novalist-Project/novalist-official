@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import { rpc } from '../../rpc/client'
+import { useBookScope } from '../../stores/projectStore'
 import { useShellStore } from '../../stores/shellStore'
 import { InputDialog } from '../../shell/InputDialog'
 import { ConfirmDialog } from '../../shell/ConfirmDialog'
@@ -73,13 +74,25 @@ function useLanguages() {
   // question the list in front of them cannot answer.
   const [elsewhere, setElsewhere] = useState<Hit[]>([])
   const [removing, setRemoving] = useState(false)
+  const bookScope = useBookScope()
 
   useEffect(() => {
+    let active = true
+    setSelectedId(null)
+    setDraft(BLANK)
+    setElsewhere([])
     void rpc
       .request<Language[]>('conlang/list')
-      .then(setLanguages)
-      .catch(() => setLanguages([]))
-  }, [])
+      .then((next) => {
+        if (active) setLanguages(next)
+      })
+      .catch(() => {
+        if (active) setLanguages([])
+      })
+    return () => {
+      active = false
+    }
+  }, [bookScope])
 
   const selected = languages.find((l) => l.id === selectedId) ?? languages[0] ?? null
 

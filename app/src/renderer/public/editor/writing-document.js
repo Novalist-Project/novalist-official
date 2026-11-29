@@ -26,6 +26,14 @@ function getWritingServiceRoot() {
 
 function setWritingServiceScene(sceneId) {
     if (writingDocument.activeId === sceneId) return;
+    // Clear proofing highlights from the departing scene before activeId moves.
+    const previousRoot = writingDocument.activeId ? getWritingSceneRoot(writingDocument.activeId) : null;
+    if (previousRoot) window.clearGrammarHighlights?.(previousRoot);
+    for (const [id, entry] of writingDocument.scenes) {
+        if (id !== sceneId && entry.root.querySelector('.grammar-issue, .proofing-dismissed')) {
+            window.clearGrammarHighlights?.(entry.root);
+        }
+    }
     writingDocument.activeId = sceneId;
     window.NovalistEditorState.commentGutterEl?.replaceChildren();
     window.NovalistEditorState.lastReadabilityGrading = null;

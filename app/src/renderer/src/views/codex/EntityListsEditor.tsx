@@ -81,6 +81,8 @@ export function EntityListsEditor({
   const restoredRevision = useCodexStore((s) => s.restoredRevision)
   const includeRelationships =
     RELATIONSHIP_TYPES.includes(entityType) || !!customDef?.features.includeRelationships
+  const includeSections =
+    RELATIONSHIP_TYPES.includes(entityType) || !!customDef?.features.includeSections
   const [aliases, setAliases] = useState<string[]>([])
   const { sections, setSections, flushSections } = useEntitySections(entityType, selectedId, record)
   const [relationships, setRelationshipsState] = useState<RelationshipRow[]>([])
@@ -379,6 +381,9 @@ export function EntityListsEditor({
       if (!inverse || rowsEpoch.current !== asked) return
       if (!sharedRows && !offered(rowsRef.current, inverse)) return
       change((current) => offered(liveRows(current), inverse) ?? current)
+      // Re-queue persistence after populating the inverse role so the 350ms
+      // settle timer writes the reciprocal row even if the writer stays here.
+      if (!sharedRows) persistRelationships()
     })
   }
 
@@ -468,7 +473,8 @@ export function EntityListsEditor({
                   value={rel.role}
                   onChange={(e) => patch({ role: e.target.value })}
                   onBlur={() => {
-                    suggestInverse(index, rel, displayed.length, change)
+                    const freshRows = sharedRows ? displayed : rowsRef.current
+                    suggestInverse(index, freshRows[index] ?? rel, freshRows.length, change)
                     if (!metadataBinding(record, 'relationships')) persistRelationships()
                   }}
                 />
@@ -547,6 +553,7 @@ export function EntityListsEditor({
         </SharedMetadataField>
       )}
 
+      {includeSections && (
       <section data-entity-tab="overview" className="codex-entry-section">
         <div className="inspector-label">{t('entityEditor.sections')}</div>
         {sections.map((section, index) => (
@@ -615,6 +622,7 @@ export function EntityListsEditor({
           {t('entityEditor.addSection')}
         </button>
       </section>
+      )}
     </div>
   )
 }

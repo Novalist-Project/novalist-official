@@ -124,6 +124,29 @@ function applyQuickEditContextAction(action) {
     return false;
 }
 
+async function readClipboardForPaste() {
+    if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+        try {
+            const items = await navigator.clipboard.read();
+            let html = '';
+            let text = '';
+            for (const item of items) {
+                if (!html && item.types.includes('text/html')) {
+                    html = await (await item.getType('text/html')).text();
+                }
+                if (!text && item.types.includes('text/plain')) {
+                    text = await (await item.getType('text/plain')).text();
+                }
+            }
+            if (html || text) return { html, text };
+        } catch {
+            // Fall back to readText when clipboard.read() is denied or unsupported.
+        }
+    }
+    const text = await navigator.clipboard.readText();
+    return { html: '', text };
+}
+
 function applyContextAction(action) {
     if (applyQuickEditContextAction(action)) return;
     switch (action) {
@@ -134,8 +157,9 @@ function applyContextAction(action) {
             document.execCommand('copy');
             break;
         case 'paste':
-            navigator.clipboard.readText().then(text => {
-                window.insertPastedContent('', text);
+            restoreContextMenuSelection();
+            readClipboardForPaste().then(({ html, text }) => {
+                window.insertPastedContent(html, text);
             }).catch(() => {
                 document.execCommand('paste');
             });
@@ -181,7 +205,14 @@ function applyContextAction(action) {
             const kept = contextActionText();
             if (!kept || kept.trim().length === 0) break;
             window.sendMessage({ type: 'keepDarling', text: kept });
-            document.execCommand('delete');
+            if (window.NovalistEditorState.suggestionMode) {
+                window.markSelectionDeleted();
+            } else if (!window.NovalistWritingDocument?.enabled || !window.deleteWritingSelection?.()) {
+                if (window.NovalistWritingDocument?.enabled) {
+                    window.NovalistWritingDocument.beforeSelection ||= window.getWritingSelection();
+                }
+                document.execCommand('delete');
+            }
             // execCommand fires input on its own, but the deletion is worth
             // being explicit about: the prose has left the scene.
             window.NovalistEditorState.editor.dispatchEvent(new Event('input'));

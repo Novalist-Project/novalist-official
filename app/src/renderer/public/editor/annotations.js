@@ -2,6 +2,47 @@
 
 // ── Inline Comments ─────────────────────────────────────────────
 
+function wrapCommentTextRuns(range, commentId) {
+    const createSpan = () => {
+        const span = document.createElement('span');
+        span.className = 'nv-comment';
+        span.setAttribute('data-comment-id', commentId);
+        return span;
+    };
+    if (typeof window.wrapRangeTextNodes === 'function') {
+        return window.wrapRangeTextNodes(range, createSpan);
+    }
+    const root = range.commonAncestorContainer;
+    const slices = [];
+    const collect = (tn) => {
+        if (!tn.data || tn.parentElement?.closest('[data-editor-chrome]')) return;
+        const start = tn === range.startContainer ? range.startOffset : 0;
+        const end = tn === range.endContainer ? range.endOffset : tn.data.length;
+        if (start < end) slices.push({ node: tn, start, end });
+    };
+    if (root.nodeType === Node.TEXT_NODE) {
+        collect(root);
+    } else {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let tn;
+        while ((tn = walker.nextNode())) {
+            if (range.intersectsNode(tn)) collect(tn);
+        }
+    }
+    const created = [];
+    for (let i = slices.length - 1; i >= 0; i--) {
+        const { node, start, end } = slices[i];
+        let target = node;
+        if (end < target.data.length) target.splitText(end);
+        if (start > 0) target = target.splitText(start);
+        const span = createSpan();
+        target.parentNode.insertBefore(span, target);
+        span.appendChild(target);
+        created.unshift(span);
+    }
+    return created;
+}
+
 function wrapSelectionAsComment(commentId) {
     var sel = window.getSelection();
     if (!sel || sel.rangeCount === 0) return null;
@@ -10,20 +51,9 @@ function wrapSelectionAsComment(commentId) {
     var anchorText = sel.toString();
     if (!anchorText) return null;
 
-    var span = document.createElement('span');
-    span.className = 'nv-comment';
-    span.setAttribute('data-comment-id', commentId);
-    try {
-        range.surroundContents(span);
-    } catch {
-        try {
-            var frag = range.extractContents();
-            span.appendChild(frag);
-            range.insertNode(span);
-        } catch {
-            return null;
-        }
-    }
+    var created = wrapCommentTextRuns(range, commentId);
+    if (created.length === 0) return null;
+
     sel.removeAllRanges();
     // Notify host that the editor HTML changed so the comment span persists.
     try { window.NovalistEditorState.editor.dispatchEvent(new Event('input', { bubbles: true })); } catch (error) { console.warn("editor: wrapSelectionAsComment failed", error instanceof Error ? error.name : typeof error); }

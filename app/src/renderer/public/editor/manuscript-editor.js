@@ -340,7 +340,9 @@ function sanitizePastedHtml(html) {
         if (/^(ltr|rtl|auto)$/.test(validDirection)) el.setAttribute('dir', validDirection);
         if (style) {
             const allowed = {};
-            if (/^bold/.test(window.pastedStyleValue(style, 'font-weight'))) allowed['font-weight'] = 'bold';
+            const weight = window.pastedStyleValue(style, 'font-weight');
+            const numericWeight = Number.parseFloat(weight);
+            if (/^bold/i.test(weight) || (Number.isFinite(numericWeight) && numericWeight >= 600)) allowed['font-weight'] = 'bold';
             if (/^italic/.test(window.pastedStyleValue(style, 'font-style'))) allowed['font-style'] = 'italic';
             if (/text-decoration\s*:\s*underline/i.test(style)) allowed['text-decoration'] = 'underline';
             const alignMatch = style.match(/text-align\s*:\s*(left|center|right|justify)/i);

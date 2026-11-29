@@ -169,10 +169,14 @@ public sealed partial class WikiRpc
             if (def?.Type == CustomPropertyType.EntityRef)
                 refRelationships.Add(BuildRelationship(label, pair.Value, resolve));
             else if (def?.Type == CustomPropertyType.EntityRefList)
-                refRelationships.Add(new WikiRelationshipDto(label, EntityReferenceList.Parse(pair.Value)
-                    .Where(id => display.TryGetValue(id, out var target)
-                        && string.Equals(target.TypeKey, def.EnumOptions?.FirstOrDefault() ?? "character", StringComparison.OrdinalIgnoreCase))
-                    .Select(id => new WikiLinkTargetDto(display[id].Title, id, display[id].TypeKey)).ToArray()));
+            {
+                var ids = EntityReferenceList.Parse(pair.Value);
+                if (ids.Length > 0)
+                    refRelationships.Add(new WikiRelationshipDto(label, ids
+                        .Where(id => display.TryGetValue(id, out var target)
+                            && string.Equals(target.TypeKey, def.EnumOptions?.FirstOrDefault() ?? "character", StringComparison.OrdinalIgnoreCase))
+                        .Select(id => new WikiLinkTargetDto(display[id].Title, id, display[id].TypeKey)).ToArray()));
+            }
             else
                 fields.Add(new WikiFieldDto(null, label, pair.Value, null, null));
         }

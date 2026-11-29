@@ -268,8 +268,12 @@ export class WritingPaneController implements WritingFrameAdapter {
     const result = await getWritingHistory(owner)[redo ? 'redo' : 'undo']()
     if (result.status === 'blocked') this.callbacks.error(result.reason ?? 'writing.historyBlocked')
     else if (!result.selection) return
-    else if (this.editor === editor && this.registry === owner) editor.restoreWritingSelection(result.selection)
-    // A structural step replaced the workspace and this pane with it; its successor shows the place instead.
+    else if (this.editor === editor && this.registry === owner &&
+        this.references.has(result.selection.focus.sceneId) &&
+        editor.getWritingSceneRoot(result.selection.focus.sceneId)?.isConnected) {
+      editor.restoreWritingSelection(result.selection)
+    }
+    // A structural step replaced the workspace, or the undone/redone scene is outside the mounted scope; navigate to it.
     else returnToWritingHistoryPosition(this.paneId, { selection: result.selection, viewportOffset })
   }
   /** How far below the top of the view the caret stands, while the view shows it. */

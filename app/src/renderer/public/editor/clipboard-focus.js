@@ -1,18 +1,30 @@
 'use strict';
 
+function isApplePlatform() {
+    const platform = typeof navigator !== 'undefined' ? (navigator.platform || navigator.userAgent || '') : '';
+    return /mac|iphone|ipad|ipod/i.test(platform);
+}
+
 function isTextEditingShortcut(e) {
-    // Cmd is the editing modifier on Apple platforms, so it must reserve the same
-    // native shortcuts (Cmd+C/V/X/Z/A) that Ctrl does elsewhere.
-    if (!e.ctrlKey && !e.metaKey) return false;
     var k = window.NovalistShortcutKeys.key(e);
     if (k === null) return false;
+    var navKeys = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'home', 'end'];
+    // Option/Alt-only editing gestures (no Ctrl/Meta): word delete (Option+Backspace/Delete),
+    // word/paragraph navigation (Option+Arrow, with or without Shift), and macOS Option-composed
+    // characters/dead keys (e.g. German Mac Option+L -> '@', Option+E dead key, Option+- -> en-dash).
+    if (!e.ctrlKey && !e.metaKey) {
+        if (!e.altKey) return false;
+        if (!e.shiftKey && (k === 'backspace' || k === 'delete')) return true;
+        if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) return true;
+        if (isApplePlatform() && (e.key === 'Dead' || (typeof e.key === 'string' && e.key.length === 1))) return true;
+        return false;
+    }
     // Navigation keys that should be handled natively by contenteditable:
     // Ctrl+Arrow walks by word, Ctrl+Shift+Arrow selects by word, Ctrl+Home and
     // Ctrl+End go to the ends. Alt is the exception - contenteditable does
     // nothing with Ctrl+Alt+Arrow, and reserving it anyway meant the pane
     // splitting gestures died the moment the caret was in the prose, which is
     // the only place a writer ever presses them from.
-    var navKeys = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'home', 'end'];
     if (navKeys.includes(k)) return !e.altKey;
     // Ctrl+(no shift): select-all, copy, paste, cut, undo, redo. On Apple
     // keyboards Cmd+B/I/U are the system bold/italic/underline gestures and
@@ -20,7 +32,7 @@ function isTextEditingShortcut(e) {
     // is the same mark the host would have applied, by the route a Mac writer
     // expects. Ctrl+B/I/U elsewhere are forwarded and the host applies them.
     if (!e.shiftKey && !e.altKey) {
-        if (e.ctrlKey && (k === 'backspace' || k === 'delete')) return true;
+        if (k === 'backspace' || k === 'delete') return true;
         return 'acvxzy'.includes(k) || (e.metaKey && !e.ctrlKey && 'biu'.includes(k));
     }
     // Ctrl+Shift+Z = redo
@@ -104,8 +116,9 @@ function sanitizePastedHtml(html) {
             // Only keep font-weight, font-style, text-decoration, text-align
             const allowed = {};
             const weight = window.pastedStyleValue(style, 'font-weight');
-            if (/^bold/.test(weight)) allowed['font-weight'] = 'bold';
-            else if (el.matches('b,strong') && /^(normal|400)/.test(weight)) allowed['font-weight'] = 'normal';
+            const numericWeight = Number.parseFloat(weight);
+            if (/^bold/i.test(weight) || (Number.isFinite(numericWeight) && numericWeight >= 600)) allowed['font-weight'] = 'bold';
+            else if (el.matches('b,strong') && (/^normal/i.test(weight) || (Number.isFinite(numericWeight) && numericWeight <= 400))) allowed['font-weight'] = 'normal';
             if (/^italic/.test(window.pastedStyleValue(style, 'font-style'))) allowed['font-style'] = 'italic';
             if (/text-decoration\s*:\s*underline/i.test(style)) allowed['text-decoration'] = 'underline';
             const alignMatch = style.match(/text-align\s*:\s*(left|center|right|justify)/i);
@@ -171,6 +184,7 @@ function insertPastedContent(html, text) {
     if (window.NovalistEditorState.suggestionMode) {
         const proposed = text || window.writingSceneText(window.pastedSceneFragment(html)).replace(/\n$/, '');
         if (!proposed) return false;
+        if (window.NovalistWritingDocument?.enabled && !window.prepareWritingPaste()) return false;
         window.insertSuggested(proposed);
         window.NovalistEditorState.editor.dispatchEvent(new Event('input'));
         return true;

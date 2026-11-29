@@ -87,7 +87,7 @@ internal sealed partial class HostedProjectWorkspace
                 foreach (var pendingUpdate in runtime.PendingUpdates.Where(update => documents.Contains(update.ItemId)))
                     runtime.Session.Updates.Save(pendingUpdate.ItemId, pendingUpdate.Update);
                 archive.Position = 0;
-                await workspace.AttachSharedProjectAsync(runtime.Id, runtime.Session.Updates, restore.State, archive, ct);
+                await workspace.AttachSharedProjectAsync(runtime.Id, runtime.Session.Updates, restore.State, archive, ct, joining: true);
                 await RememberAsync(runtime, saved.Root, ct);
                 await MergeLocalChangesAsync(runtime, saved.Root, restore.RecoveryPath, ct);
             }

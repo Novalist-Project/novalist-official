@@ -174,6 +174,7 @@ public sealed partial class EntitiesRpc
         string id, RelationshipEditRowDto[] rows, string type = "character")
     {
         var subject = await FindEntityAsync(type, id) ?? throw Unknown(id);
+        RefuseIfLocked(subject);
 
         // The rule itself lives in core, so an extension writing a relationship
         // gets the same write-back the Codex does rather than a copy of it.
@@ -185,7 +186,7 @@ public sealed partial class EntitiesRpc
             await AllEntitiesAsync());
 
         await SaveEntityAsync(subject);
-        foreach (var target in result.Changed)
+        foreach (var target in result.Changed.Where(t => !t.Locked))
             await SaveEntityAsync(target);
 
         var settingsChanged = false;
@@ -229,6 +230,7 @@ public sealed partial class EntitiesRpc
     public async Task<string[]> SetGroupAsync(string type, string id, string? group)
     {
         var entity = await FindEntityAsync(type, id) ?? throw Unknown(id);
+        RefuseIfLocked(entity);
         entity.Group = (group ?? string.Empty).Trim();
         await SaveEntityAsync(entity);
         return await GroupsAsync();
@@ -248,6 +250,7 @@ public sealed partial class EntitiesRpc
     {
         var places = await _entities.LoadLocationsAsync();
         var child = places.FirstOrDefault(l => l.Id == id) ?? throw Unknown(id);
+        RefuseIfLocked(child);
 
         if (!Core.Services.PlaceHierarchy.CanReparent(places, child, parentName)) return false;
 
@@ -266,6 +269,7 @@ public sealed partial class EntitiesRpc
     {
         var place = (await _entities.LoadLocationsAsync()).FirstOrDefault(l => l.Id == id)
             ?? throw Unknown(id);
+        RefuseIfLocked(place);
 
         place.IsWorld = isWorld;
         if (isWorld) place.Parent = string.Empty;

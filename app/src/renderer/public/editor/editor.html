@@ -590,6 +590,45 @@ body.mobile #context-menu .cm-suggestion { padding: 8px 14px; }
 .nv-mp-create:hover { background: color-mix(in srgb, var(--fg) 10%, transparent 90%); }
 .nv-mp-empty { padding: 0.5em 0.7em; opacity: 0.6; font-style: italic; }
 
+/* Completion and slash-command pickers (fixed overlay, never part of body flex flow) */
+#completion-picker,
+#slash-picker {
+    position: fixed;
+    display: none;
+    z-index: 9998;
+    min-width: 14em;
+    max-width: 22em;
+    max-height: 18em;
+    overflow-y: auto;
+    background: color-mix(in srgb, var(--bg) 92%, var(--fg) 8%);
+    border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent 75%);
+    border-radius: var(--nl-radius-sm);
+    box-shadow: var(--page-shadow, 0 var(--nl-space-tightest) var(--nl-space-lg) color-mix(in srgb, var(--bg) 70%, transparent));
+    font-size: var(--chrome-font-sm);
+    padding: var(--nl-space-tightest) 0;
+}
+#completion-picker.visible,
+#slash-picker.visible { display: block; }
+#completion-picker .mention-item,
+#slash-picker .mention-item {
+    padding: var(--nl-space-tighter) var(--nl-space-md);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: var(--nl-space-hairline);
+    border-left: var(--nl-space-hairline) solid transparent;
+    color: var(--fg);
+}
+#completion-picker .mention-item.selected,
+#slash-picker .mention-item.selected {
+    background: color-mix(in srgb, var(--fg) 14%, transparent 86%);
+    border-left-color: var(--accent, var(--fg));
+}
+#completion-picker .mention-item:hover,
+#slash-picker .mention-item:hover { background: color-mix(in srgb, var(--fg) 10%, transparent 90%); }
+#slash-picker .mention-name { font-weight: 500; color: var(--fg); }
+#slash-picker .mention-detail { opacity: 0.65; font-size: var(--chrome-font-sm); }
+
 /* Typewriter scroll virtual top + bottom padding so caret can reach any anchor */
 body.typewriter-on #editor { padding-top: 70vh; }
 body.typewriter-on #editor::after {
