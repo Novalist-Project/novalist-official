@@ -42,6 +42,13 @@ could encounter in a previously released version.
 - In Page view, undo and redo no longer scroll the text away from where you are working, and undo puts the caret back where the undone change was made instead of at an earlier edit.
 - Undoing or redoing a scene break, chapter heading or inserted chapter keeps your place and the caret instead of jumping to the top of the document, no longer empties the editor in scene or chapter scope, and no longer shrinks the Page view zoom.
 - A timeline event's span bar is drawn on a track as wide as its card, so bars on different cards share one scale instead of each being as wide as its title.
+- Concurrent grammar checks, audiobook estimates, and voice designs no longer race live project or settings state, and accepting a designed voice after switching books or projects no longer saves it into the wrong book.
+
+### Security
+
+- Links in scene checklists, Focus Peek cards, and the extension store open in your browser rather than navigating the application window, and non-web links or external paths outside your project and application folders cannot launch programs.
+- Local project and extension resource handlers, extension installs and uninstalls, and backup restores on Windows block symlink escapes, path traversal, and trailing-dot `.git` entries.
+- Diagnostic logs omit custom Codex entity type names so worldbuilding terms are never recorded.
 
 ---
 

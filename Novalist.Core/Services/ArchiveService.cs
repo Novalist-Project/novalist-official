@@ -65,10 +65,12 @@ public sealed class ArchiveService : IArchiveService
                 var target = Path.GetFullPath(Path.Combine(destinationDirectory, name));
                 var root = Path.GetFullPath(destinationDirectory);
 
-                // Refuse entries that would escape the destination (zip slip).
+                // Refuse entries that would escape the destination (zip slip),
+                // or target .git even via Windows trailing-dot/space normalization.
                 if (!target.StartsWith(Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar,
                         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal) ||
-                    name.Split('/').Any(p => p == ".." || p.Equals(".git", StringComparison.OrdinalIgnoreCase)) ||
+                    HasUnsafeSegment(name) ||
+                    HasUnsafeSegment(Path.GetRelativePath(root, target).Replace('\\', '/')) ||
                     name.Contains(':') || (entry.ExternalAttributes >> 16 & 0xf000) == 0xa000)
                 {
                     if (strict) throw new InvalidDataException("The backup contains an unsafe file path.");
@@ -86,6 +88,10 @@ public sealed class ArchiveService : IArchiveService
 
         return restored;
     }
+
+    private static bool HasUnsafeSegment(string slashPath) =>
+        slashPath.Split('/').Any(p =>
+            p == ".." || p.TrimEnd('.', ' ').Equals(".git", StringComparison.OrdinalIgnoreCase));
 
     public async Task RestoreProjectAsync(string zipPath, string destinationDirectory, bool replaceExisting)
     {

@@ -3,7 +3,6 @@ import {
   BrowserWindow,
   MessageChannelMain,
   ipcMain,
-  shell,
   nativeImage,
   screen,
   type WebContents
@@ -218,10 +217,6 @@ function createWindow(): BrowserWindow {
   if (material === 'glass') {
     win.webContents.once('did-finish-load', () => attachLiquidGlass(win))
   }
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    void shell.openExternal(url)
-    return { action: 'deny' }
-  })
   // Right-clicking a misspelling offers corrections and "add to dictionary".
   // The labels come from the renderer so they follow the UI language; English
   // stands in until the renderer has pushed its own.

@@ -34,7 +34,10 @@ export function ResearchEditor({ selected, t, fetchingTitle, fetchLinkTitle, set
         {(selected.type === 'Link' || isFileType(selected.type)) && (
           <button
             className="dialog-button"
-            onClick={() => void window.novalist.openExternal(selected.content)}
+            onClick={() => {
+              if (selected.type === 'Link' && !/^https?:\/\//i.test(selected.content.trim())) return
+              void window.novalist.openExternal(selected.content.trim())
+            }}
           >
             <ExternalLink size={13} strokeWidth={2} /> {t('research.openExternal')}
           </button>
