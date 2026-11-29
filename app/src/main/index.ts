@@ -78,7 +78,7 @@ backend.onNotification((message) => {
       | { state?: { isLoaded?: boolean } }
       | undefined
     if (payload?.state && payload.state.isLoaded === false) {
-      closeDetachedWindowsForProjectClose()
+      leavePaneSessionForProjectClose()
     }
   }
   return handled
@@ -138,18 +138,14 @@ function closingAllWindows(): void {
   paneSessions.freeze()
 }
 /**
- * The open project closed: preserve its remembered undocked windows, detach
- * the session so tearing those windows down does not erase the record, and
- * close them so none remain alive against an unloaded workspace.
+ * The open project closed: preserve its remembered undocked windows and detach
+ * the active session so closing any remaining detached window while on the
+ * bookshelf does not erase that project's record. Detached windows stay open
+ * to receive global settings updates and render an unloaded placeholder.
  */
-function closeDetachedWindowsForProjectClose(): void {
+function leavePaneSessionForProjectClose(): void {
   recordPaneWindowsNow()
   paneSessions.leave()
-  for (const win of paneWindows.windows()) {
-    if (win.isDestroyed()) continue
-    approvedCloses.add(win.id)
-    win.close()
-  }
 }
 const paneWindows = new PaneWindowRegistry<BrowserWindow>((bounds) => screen.getDisplayMatching(bounds).workArea, recordPaneWindows)
 

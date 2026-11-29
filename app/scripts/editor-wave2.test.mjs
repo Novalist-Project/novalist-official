@@ -356,6 +356,28 @@ test('toggleHighlight and wrapSelectionAsComment wrap per paragraph without nest
   assert.equal(editor.querySelector('.nv-comment p'), null)
   assert.equal(editor.querySelectorAll('span.nv-comment[data-comment-id="cm-1"]').length >= 2, true)
   assert.equal(inputs, 3)
+
+  // Single-block inline bold selection (including scene-clipped ranges) keeps .nv-comment > b
+  editor.innerHTML = '<div data-writing-scene="a"><p>First <b>scene.</b></p></div><div data-writing-scene="b"><p><b>Second</b> scene.</p></div>'
+  const sceneA = editor.querySelector('[data-writing-scene="a"]')
+  const sceneB = editor.querySelector('[data-writing-scene="b"]')
+  const rA = w.document.createRange()
+  rA.setStart(sceneA.querySelector('b').firstChild, 0)
+  rA.setEnd(sceneA, sceneA.childNodes.length)
+  sel.removeAllRanges()
+  sel.addRange(rA)
+  assert.equal(w.wrapSelectionAsComment('shared-id'), 'scene.')
+  assert.equal(sceneA.querySelectorAll('.nv-comment b').length, 1)
+  assert.equal(sceneA.querySelector('.nv-comment p'), null)
+
+  const rB = w.document.createRange()
+  rB.setStart(sceneB, 0)
+  rB.setEnd(sceneB.querySelector('b').firstChild, 6)
+  sel.removeAllRanges()
+  sel.addRange(rB)
+  assert.equal(w.wrapSelectionAsComment('shared-id'), 'Second')
+  assert.equal(sceneB.querySelectorAll('.nv-comment b').length, 1)
+  assert.equal(sceneB.querySelector('.nv-comment p'), null)
 })
 
 // ── Bug #9: CleanupDialog flushes pending writes and refreshes WritingDocumentRegistry & project store ──

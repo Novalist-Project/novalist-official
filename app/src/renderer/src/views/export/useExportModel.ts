@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { rpc } from '../../rpc/client'
 import { useBookScope, useProjectStore } from '../../stores/projectStore'
@@ -221,15 +221,14 @@ function useExportEntities(content: Content, format: string, exportScope: string
   const [sectionTitles, setSectionTitles] = useState<string[]>([])
   const [pickedSections, setPickedSections] = useState<Set<string>>(new Set())
   const [entities, setEntities] = useState<Record<string, EntityOption[]>>({})
-  const [loadedScope, setLoadedScope] = useState<string | null>(null)
+  const loadedScopeRef = useRef<string | null>(null)
   const [selectedEntities, setSelectedEntities] = useState<Set<string>>(new Set())
   const [entityQuery, setEntityQuery] = useState('')
   // Load (and reload on book/project/workspace change) the codex entities whenever
   // a codex format is picked; every entry starts selected by default.
   useEffect(() => {
-    if (!entitiesVisible || loadedScope === exportScope) return
+    if (!entitiesVisible || loadedScopeRef.current === exportScope) return
     let current = true
-    setLoadedScope(exportScope)
     void Promise.all(
       ENTITY_KINDS.map(async ({ kind }) => {
         const list = await rpc
@@ -242,13 +241,14 @@ function useExportEntities(content: Content, format: string, exportScope: string
       })
     ).then((loaded) => {
       if (!current) return
+      loadedScopeRef.current = exportScope
       setEntities(Object.fromEntries(loaded))
       setSelectedEntities(new Set(loaded.flatMap(([, list]) => list.map((e) => e.key))))
     })
     return () => {
       current = false
     }
-  }, [entitiesVisible, loadedScope, exportScope])
+  }, [entitiesVisible, exportScope])
 
   // The titles this project actually uses, so the picker names them rather than
   // asking for them to be typed the same way twice.
