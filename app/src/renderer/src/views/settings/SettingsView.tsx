@@ -163,17 +163,22 @@ function SettingsDesktop(props: SettingsLayoutProps): React.JSX.Element {
     t, destination, returnToOrigin, search,
     setSearch, query, visibleSections, activeSection,
     goTo, sectionsRef, searchResults, sectionSurfaceRef,
-    overrideActive
+    overrideActive, projectLoaded
   } = props
   useContentTransition(sectionsRef, `${activeSection?.key ?? ''}:${Boolean(query)}`)
+  const originLabelKey = destination.origin
+    ? !projectLoaded && destination.origin.view !== 'extensions' && destination.origin.view !== 'about'
+      ? 'shell.welcome'
+      : destination.origin.labelKey
+    : null
   return (
     <div className="dashboard settings-view">
       <div className="settings-header">
         <div className="settings-heading-copy">
-          {destination.origin && (
+          {originLabelKey && (
             <button className="settings-origin" onClick={returnToOrigin}>
               <ArrowLeft size={16} aria-hidden="true" className="icon-directional" />
-              {t('settings.backTo', { context: t(destination.origin.labelKey) })}
+              {t('settings.backTo', { context: t(originLabelKey) })}
             </button>
           )}
           <h1 className="dashboard-title">{t('settings.title')}</h1>

@@ -75,11 +75,38 @@ export function installedFontChoices(reported: readonly string[]): string[] {
   return families.filter((family) => !isStyleOf(family, known)).sort(byName.compare)
 }
 
-const PROBE_TEXT = 'mmmm iiii WQ@ 0123'
+/**
+ * Representative samples across writing scripts so installed fonts that only
+ * cover non-Latin scripts (Cyrillic, Arabic, Hebrew, CJK, Devanagari) measure
+ * distinctly against generic fallbacks instead of being silently dropped.
+ */
+export const FONT_PROBES: readonly string[] = [
+  'mmmm iiii WQ@ 0123',
+  'ЖжЩщ ДдФф',
+  'ممتاز شسعغ',
+  'אבגדהוזח',
+  '永漢あいう한글',
+  'कखगघनम'
+]
 const GENERIC_FAMILIES = ['monospace', 'serif']
 
 function nextIdlePeriod(): Promise<IdleDeadline> {
   return new Promise((resolve) => requestIdleCallback(resolve, { timeout: 200 }))
+}
+
+/** Whether a font family changes rendered width for at least one script probe. */
+export function isRenderableFamily(
+  measure: (family: string, text: string) => number,
+  family: string,
+  fallbacks: readonly { generic: string; widths: readonly number[] }[]
+): boolean {
+  for (let i = 0; i < FONT_PROBES.length; i++) {
+    const probe = FONT_PROBES[i]
+    if (fallbacks.some((fallback) => measure(`"${family}", ${fallback.generic}`, probe) !== fallback.widths[i])) {
+      return true
+    }
+  }
+  return false
 }
 
 /**
@@ -94,15 +121,18 @@ function nextIdlePeriod(): Promise<IdleDeadline> {
 async function renderableFamilies(families: readonly string[]): Promise<string[]> {
   const context = document.createElement('canvas').getContext('2d')
   if (!context) throw new Error('No 2D canvas to measure fonts with')
-  const width = (family: string): number => {
+  const measure = (family: string, text: string): number => {
     context.font = `72px ${family}`
-    return context.measureText(PROBE_TEXT).width
+    return context.measureText(text).width
   }
-  const fallbacks = GENERIC_FAMILIES.map((generic) => ({ generic, width: width(generic) }))
+  const fallbacks = GENERIC_FAMILIES.map((generic) => ({
+    generic,
+    widths: FONT_PROBES.map((probe) => measure(generic, probe))
+  }))
   const kept: string[] = []
   let idle = await nextIdlePeriod()
   for (const family of families) {
-    if (fallbacks.some((fallback) => width(`"${family}", ${fallback.generic}`) !== fallback.width)) kept.push(family)
+    if (isRenderableFamily(measure, family, fallbacks)) kept.push(family)
     if (idle.timeRemaining() < 1) idle = await nextIdlePeriod()
   }
   return kept

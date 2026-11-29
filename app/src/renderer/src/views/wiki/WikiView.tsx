@@ -3,7 +3,7 @@ import { useContentTransition } from '../../shell/useContentTransition'
 import { useTranslation } from 'react-i18next'
 import { Search } from 'lucide-react'
 import { useWikiStore, type WikiScopeGroup } from '../../stores/wikiStore'
-import { useBookScope } from '../../stores/projectStore'
+import { useBookScope, useProjectStore } from '../../stores/projectStore'
 import { WikiArticle } from './WikiArticle'
 import { WikiPageArticle, WikiPageIndex, type WikiPage } from './WikiPages'
 import { rpc } from '../../rpc/client'
@@ -35,12 +35,14 @@ export function WikiView(): React.JSX.Element {
   const [pages, setPages] = useState<WikiPage[]>([])
   const [pageId, setPageId] = useState<string | null>(null)
   const bookScope = useBookScope()
-  const prevScopeRef = useRef(bookScope)
+  const workspaceEpoch = useProjectStore((s) => s.workspaceEpoch)
+  const scope = `${bookScope}|${workspaceEpoch}`
+  const prevScopeRef = useRef(scope)
 
   useEffect(() => {
     let active = true
-    if (prevScopeRef.current !== bookScope) {
-      prevScopeRef.current = bookScope
+    if (prevScopeRef.current !== scope) {
+      prevScopeRef.current = scope
       setPageId(null)
       clearArticle()
     }
@@ -56,7 +58,7 @@ export function WikiView(): React.JSX.Element {
     return () => {
       active = false
     }
-  }, [loadIndex, clearArticle, bookScope])
+  }, [loadIndex, clearArticle, scope])
 
   const openPage = (id: string): void => {
     setPageId(id)

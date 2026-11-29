@@ -3905,7 +3905,8 @@
     "allThreads": "Alle Stränge",
     "pinned": "Angeheftet ({{count}})",
     "pin": "Nach oben anheften",
-    "unpin": "Lösen"
+    "unpin": "Lösen",
+    "pinnedChapter": "Kapitel"
   },
   "scratchpad": {
     "title": "Notizzettel",

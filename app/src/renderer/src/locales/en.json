@@ -3897,7 +3897,8 @@
     "allThreads": "All threads",
     "pinned": "Pinned ({{count}})",
     "pin": "Pin to top",
-    "unpin": "Unpin"
+    "unpin": "Unpin",
+    "pinnedChapter": "Chapter"
   },
   "scratchpad": {
     "title": "Scratchpad",

@@ -133,6 +133,14 @@ test('saved edits do not stay stuck if release fails right after writeField succ
   ])
 })
 
+async function waitFor(predicate, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs
+  while (!predicate()) {
+    if (Date.now() >= deadline) break
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
+
 test('expired unmodified field skips releaseField, accepts remote updates, and flushes cleanly', async t => {
   const f = await createFixture(t, {
     'collaboration/acquireField': () => Promise.resolve({
@@ -141,11 +149,11 @@ test('expired unmodified field skips releaseField, accepts remote updates, and f
     }),
     'collaboration/releaseField': () => Promise.reject(new Error('Should not release an expired lease'))
   })
-  await new Promise(resolve => setTimeout(resolve, 60))
+  await waitFor(() => f.app.snapshot().phase === 'expired')
   assert.equal(f.app.snapshot().phase, 'expired')
 
   f.app.setStored('Miriam')
-  await new Promise(resolve => setTimeout(resolve, 20))
+  await waitFor(() => f.app.snapshot().value === 'Miriam')
   assert.equal(f.app.snapshot().value, 'Miriam')
 
   await f.app.flush()
@@ -163,11 +171,11 @@ test('expired dirty field preserves draft across remote updates, blocks flush un
     'collaboration/releaseField': () => Promise.reject(new Error('Should not release an expired lease'))
   })
   f.app.change('Unsaved draft')
-  await new Promise(resolve => setTimeout(resolve, 80))
+  await waitFor(() => f.app.snapshot().phase === 'expired')
   assert.equal(f.app.snapshot().phase, 'expired')
 
   f.app.setStored('Remote update')
-  await new Promise(resolve => setTimeout(resolve, 20))
+  await new Promise(resolve => setTimeout(resolve, 30))
   assert.equal(f.app.snapshot().value, 'Unsaved draft')
   assert.equal(f.app.hasDraft(), true)
 

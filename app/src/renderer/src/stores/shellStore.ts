@@ -3,8 +3,21 @@ import { parseSettingsDestination, setSettingsDestination, useSettingsNavigation
 import { isSettingsSectionKey } from '../views/settings/settingsRegistry'
 import { HOME_VIEW, MODE_VIEWS, modeOf, type Mode } from '../shell/modes'
 import { type MainView, type PaneView, type InspectorTab, type ShellState } from './shellTypes'
-import { newLeaf, findPane, paneLeaves, splitPane, closePane, canClosePane, setPaneViewIn, setPaneWritingScopeIn, resize, reidentify, persistLayouts, storedLayouts, initialPanes } from './shellPanes'
+import { newLeaf, findPane, paneLeaves, panePreferenceKey, splitPane, closePane, canClosePane, setPaneViewIn, setPaneWritingScopeIn, resize, reidentify, persistLayouts, storedLayouts, initialPanes } from './shellPanes'
 import { BINDER_MIN, BINDER_MAX, INSPECTOR_MIN, INSPECTOR_MAX, shellCapacityForWidth, clamp, savePanelSize, initialPanelSize, storedPanels, screenW } from './shellPanels'
+
+let projectLoadedReader: () => boolean = () => true
+
+/** Connects project-loaded state without introducing a static circular import with projectStore. */
+export function bindProjectLoadedReader(reader: () => boolean): void {
+  projectLoadedReader = reader
+}
+
+function clearSettingsOriginIfLeaving(from: MainView, to: MainView): void {
+  if (from === 'settings' && to !== 'settings' && useSettingsNavigation.getState().destination.origin) {
+    useSettingsNavigation.getState().clearOrigin()
+  }
+}
 
 export function withSavedPanes(ids: string[], proceed: () => void): void {
   void (async () => {
@@ -58,6 +71,7 @@ function showView(
 > {
   const legacyManuscript = mainView === 'manuscript' && !window.novalist.isMobile
   if (legacyManuscript) mainView = 'write'
+  clearSettingsOriginIfLeaving(state.mainView, mainView)
   let panes = setPaneViewIn(state.panes, state.activePaneId, mainView)
   if (legacyManuscript) panes = setPaneWritingScopeIn(panes, state.activePaneId, 'manuscript')
   return {
@@ -234,6 +248,7 @@ export const useShellStore = create<ShellState>((set, get) => ({
       const legacyManuscript = view === 'manuscript' && !window.novalist.isMobile
       if (legacyManuscript) view = 'write'
       if (!pane || pane.kind !== 'leaf' || (pane.view === view && !legacyManuscript)) return {}
+      if (id === s.activePaneId) clearSettingsOriginIfLeaving(s.mainView, view)
       let panes = setPaneViewIn(s.panes, id, view)
       if (legacyManuscript) panes = setPaneWritingScopeIn(panes, id, 'manuscript')
       return {
@@ -287,7 +302,7 @@ export const useShellStore = create<ShellState>((set, get) => ({
       // to one pane should not also navigate you somewhere you did not ask for.
       const here = findPane(s.panes, s.activePaneId)
       const view = here && here.kind === 'leaf' ? here.view : s.mainView
-      const root = newLeaf(view)
+      const root = newLeaf(view, panePreferenceKey(s.activePaneId))
       return { panes: root, activePaneId: root.id, ...viewState(s, view) }
     })),
 
@@ -347,14 +362,18 @@ export const useShellStore = create<ShellState>((set, get) => ({
       const current = get()
       const parsed = parseSettingsDestination(search)
       const directSection = isSettingsSectionKey(search) ? { section: search } : null
+      const appScoped = current.mainView === 'extensions' || current.mainView === 'about'
+      const origin =
+        current.mainView === 'settings'
+          ? useSettingsNavigation.getState().destination.origin
+          : !projectLoadedReader() && !appScoped
+            ? { view: HOME_VIEW, labelKey: 'shell.welcome' }
+            : { view: current.mainView, labelKey: `shell.view.${current.mainView}` }
       setSettingsDestination({
         ...(parsed ?? directSection ?? (search ? { query: search } : { section: 'appearance' })),
         // A destination asked for from inside Settings is not a new visit, so
         // the way back still leads to wherever the writer was before it.
-        origin:
-          current.mainView === 'settings'
-            ? useSettingsNavigation.getState().destination.origin
-            : { view: current.mainView, labelKey: `shell.view.${current.mainView}` }
+        origin
       })
       set((s) => ({ ...showView(s, 'settings'), settingsSearch: '' }))
     })

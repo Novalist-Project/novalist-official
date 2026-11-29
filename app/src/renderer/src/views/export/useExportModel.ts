@@ -10,13 +10,18 @@ import {
   type ExtensionFormatDto, type PresetDto, type PreviewDto
 } from './exportTypes'
 
+function useExportScope(): string {
+  const bookScope = useBookScope()
+  const workspaceEpoch = useProjectStore((s) => s.workspaceEpoch)
+  return `${bookScope}|${workspaceEpoch}`
+}
+
 /**
  * The book's description of its cover, edited under the cover toggle and
  * saved with the book on leaving the field. Offered only when the book has a
  * cover: a description of nothing would be a field that changes nothing.
  */
-function useCoverAltText() {
-  const bookScope = useBookScope()
+function useCoverAltText(exportScope: string) {
   const [hasCover, setHasCover] = useState(false)
   const [coverAltText, setCoverAltText] = useState('')
   useEffect(() => {
@@ -36,7 +41,7 @@ function useCoverAltText() {
     return () => {
       current = false
     }
-  }, [bookScope])
+  }, [exportScope])
   const saveCoverAltText = (): Promise<void> =>
     persistPendingWrite('export:coverAltText', () =>
       rpc.request('dashboard/setCoverAltText', [coverAltText])
@@ -44,8 +49,11 @@ function useCoverAltText() {
   return { hasCover, coverAltText, setCoverAltText, saveCoverAltText }
 }
 
-function useExportOptions() {
+function useExportOptions(exportScope: string) {
   const projectName = useProjectStore((s) => s.projectName)
+  const activeBookName = useProjectStore(
+    (s) => s.books.find((b) => b.id === s.activeBookId)?.name ?? s.projectName ?? ''
+  )
   const [content, setContent] = useState<Content>('manuscript')
   // One remembered format per content, so switching across and back does not
   // silently reset the writer's choice.
@@ -60,7 +68,7 @@ function useExportOptions() {
   const [presetId, setPresetId] = useState('default')
   const [presets, setPresets] = useState<PresetDto[]>([])
   const [extFormats, setExtFormats] = useState<ExtensionFormatDto[]>([])
-  const [title, setTitle] = useState(projectName ?? '')
+  const [title, setTitle] = useState(activeBookName)
   const [author, setAuthor] = useState('')
   const [includeTitlePage, setIncludeTitlePage] = useState(true)
   // Off for Shunn: a submission manuscript does not carry a cover.
@@ -74,20 +82,51 @@ function useExportOptions() {
   const [retailers, setRetailers] = useState<{ key: string; name: string }[]>([])
   const [retailerKey, setRetailerKey] = useState('')
   const [reviewOpen, setReviewOpen] = useState(false)
+
   useEffect(() => {
+    setTitle(activeBookName)
+  }, [exportScope, activeBookName])
+
+  useEffect(() => {
+    let current = true
     // The same list the layout editor writes to, so a layout the writer
-    // authored is pickable here the moment it exists.
-    void rpc.request<PresetDto[]>('exportPresets/list').then(setPresets)
-    void rpc.request<ExtensionFormatDto[]>('export/extensionFormats').then(setExtFormats)
-  }, [])
+    // authored is pickable here the moment it exists, and reloads on book switch.
+    void rpc.request<PresetDto[]>('exportPresets/list').then((list) => {
+      if (!current) return
+      setPresets(list)
+      setPresetId((prev) => (list.some((p) => p.id === prev) ? prev : 'default'))
+    }).catch(() => {
+      if (current) setPresets([])
+    })
+    void rpc.request<ExtensionFormatDto[]>('export/extensionFormats').then((list) => {
+      if (current) setExtFormats(list)
+    }).catch(() => {
+      if (current) setExtFormats([])
+    })
+    return () => {
+      current = false
+    }
+  }, [exportScope])
 
   // The stores this book has links for, so a build can be made for one.
   useEffect(() => {
+    let current = true
     void rpc
       .request<{ key: string; name: string }[]>('export/retailers')
-      .then(setRetailers)
-      .catch(() => setRetailers([]))
-  }, [])
+      .then((list) => {
+        if (!current) return
+        setRetailers(list)
+        setRetailerKey((prev) => (list.some((r) => r.key === prev) ? prev : ''))
+      })
+      .catch(() => {
+        if (!current) return
+        setRetailers([])
+        setRetailerKey('')
+      })
+    return () => {
+      current = false
+    }
+  }, [exportScope])
 
   const isData = content === 'data' || content === 'report'
   const chaptersVisible = content !== 'codex'
@@ -95,14 +134,14 @@ function useExportOptions() {
   return {
     projectName, content, setContent, format, setFormat, presetId, setPresetId,
     presets, setPresets, extFormats, title, setTitle, author, setAuthor,
-    includeTitlePage, setIncludeTitlePage, includeCover, setIncludeCover, ...useCoverAltText(),
+    includeTitlePage, setIncludeTitlePage, includeCover, setIncludeCover, ...useCoverAltText(exportScope),
     forReaders, setForReaders, tocDepth, setTocDepth, tocTitle, setTocTitle,
     referenceDoc, setReferenceDoc, retailers, retailerKey, setRetailerKey,
     reviewOpen, setReviewOpen, isData, chaptersVisible, activePreset
   }
 }
 
-function useExportSelection(options: ReturnType<typeof useExportOptions>) {
+function useExportSelection(options: ReturnType<typeof useExportOptions>, exportScope: string) {
   const { setTitle, setContent, setIncludeTitlePage } = options
   const chapters = useProjectStore((s) => s.chapters)
   const pendingChapter = useShellStore((s) => s.pendingExportChapter)
@@ -115,6 +154,12 @@ function useExportSelection(options: ReturnType<typeof useExportOptions>) {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [initializedScope, setInitializedScope] = useState<string | null>(null)
   const [extraBooks, setExtraBooks] = useState<Set<string>>(new Set())
+
+  // Clear cross-book selection whenever the active project/book/draft/workspace changes.
+  useEffect(() => {
+    setExtraBooks(new Set())
+  }, [exportScope])
+
   // A binder action selects just that chapter, even when Export is already open.
   useEffect(() => {
     if (pendingChapter) {
@@ -124,28 +169,32 @@ function useExportSelection(options: ReturnType<typeof useExportOptions>) {
       setContent('manuscript')
       setExtraBooks(new Set())
       setIncludeTitlePage(false)
-      setInitializedScope(bookScope)
+      setInitializedScope(exportScope)
       useShellStore.setState({ pendingExportChapter: null })
       return
     }
-    if (initializedScope !== bookScope && chapters.length > 0) {
+    if (initializedScope !== exportScope) {
+      if (chapters.length === 0) {
+        setSelected(new Set())
+        return
+      }
       const remembered = window.novalist.isMobile
         ? useShellStore.getState().mobileExportSelection
         : null
       const selection =
         remembered?.scope === bookScope ? remembered.chapters : chapters.map((c) => c.guid)
       setSelected(new Set(selection.filter((id) => chapters.some((c) => c.guid === id))))
-      setInitializedScope(bookScope)
+      setInitializedScope(exportScope)
     }
-  }, [chapters, initializedScope, pendingChapter, bookScope])
+  }, [chapters, initializedScope, pendingChapter, bookScope, exportScope, setTitle, setContent, setIncludeTitlePage])
 
   useEffect(() => {
-    if (window.novalist.isMobile && initializedScope === bookScope && !pendingChapter) {
+    if (window.novalist.isMobile && initializedScope === exportScope && !pendingChapter) {
       useShellStore.setState({
         mobileExportSelection: { scope: bookScope, chapters: [...selected] }
       })
     }
-  }, [selected, initializedScope, pendingChapter, bookScope])
+  }, [selected, initializedScope, pendingChapter, bookScope, exportScope])
 
   const toggle = (guid: string, checked: boolean): void => {
     setSelected((prev) => {
@@ -162,7 +211,7 @@ function useExportSelection(options: ReturnType<typeof useExportOptions>) {
   }
 }
 
-function useExportEntities(content: Content, format: string) {
+function useExportEntities(content: Content, format: string, exportScope: string) {
   const isCodex = content === 'codex'
   const entitiesVisible = isCodex || format === 'Json'
   // Null means every part, which is what a codex export always carried.
@@ -172,14 +221,15 @@ function useExportEntities(content: Content, format: string) {
   const [sectionTitles, setSectionTitles] = useState<string[]>([])
   const [pickedSections, setPickedSections] = useState<Set<string>>(new Set())
   const [entities, setEntities] = useState<Record<string, EntityOption[]>>({})
-  const [entitiesLoaded, setEntitiesLoaded] = useState(false)
+  const [loadedScope, setLoadedScope] = useState<string | null>(null)
   const [selectedEntities, setSelectedEntities] = useState<Set<string>>(new Set())
   const [entityQuery, setEntityQuery] = useState('')
-  // Load the codex entities the first time a codex format is picked; every
-  // entry starts selected so the default export matches the old behaviour.
+  // Load (and reload on book/project/workspace change) the codex entities whenever
+  // a codex format is picked; every entry starts selected by default.
   useEffect(() => {
-    if (!entitiesVisible || entitiesLoaded) return
-    setEntitiesLoaded(true)
+    if (!entitiesVisible || loadedScope === exportScope) return
+    let current = true
+    setLoadedScope(exportScope)
     void Promise.all(
       ENTITY_KINDS.map(async ({ kind }) => {
         const list = await rpc
@@ -191,23 +241,34 @@ function useExportEntities(content: Content, format: string) {
         return [kind, sorted] as const
       })
     ).then((loaded) => {
+      if (!current) return
       setEntities(Object.fromEntries(loaded))
       setSelectedEntities(new Set(loaded.flatMap(([, list]) => list.map((e) => e.key))))
     })
-  }, [entitiesVisible, entitiesLoaded])
+    return () => {
+      current = false
+    }
+  }, [entitiesVisible, loadedScope, exportScope])
 
   // The titles this project actually uses, so the picker names them rather than
   // asking for them to be typed the same way twice.
   useEffect(() => {
     if (!isCodex) return
+    let current = true
     void rpc
       .request<string[]>('export/codexSections')
       .then((titles) => {
+        if (!current) return
         setSectionTitles(titles)
         setPickedSections(new Set(titles))
       })
-      .catch(() => setSectionTitles([]))
-  }, [isCodex])
+      .catch(() => {
+        if (current) setSectionTitles([])
+      })
+    return () => {
+      current = false
+    }
+  }, [isCodex, exportScope])
 
   const allEntities = ENTITY_KINDS.flatMap(({ kind }) => entities[kind] ?? [])
   // Same grouping and name order the export itself writes, filtered by the search box.
@@ -238,11 +299,11 @@ type ExportInputs = ReturnType<typeof useExportOptions>
   & ReturnType<typeof useExportSelection>
   & ReturnType<typeof useExportEntities>
 
-function useExportPreview(model: ExportInputs) {
-  const { chaptersVisible, isData, selected, presetId, stageFilter } = model
+function useExportPreview(model: ExportInputs, exportScope: string) {
+  const { chaptersVisible, isData, selected, presetId, stageFilter, extraBooks } = model
   const [preview, setPreview] = useState<PreviewDto | null>(null)
   // What the current selection would actually produce. Recomputed whenever a
-  // choice that changes it changes, so the writer never exports blind.
+  // choice that changes it changes, including box-set volumes and book switches.
   useEffect(() => {
     // A metadata sheet has no pages and no compiled word count, and reporting
     // the manuscript's would be answering a question nobody asked.
@@ -251,8 +312,9 @@ function useExportPreview(model: ExportInputs) {
       return
     }
     let current = true
+    const includedBooks = extraBooks.size > 0 ? [...extraBooks] : null
     void rpc
-      .request<PreviewDto>('export/preview', [[...selected], presetId, [...stageFilter]])
+      .request<PreviewDto>('export/preview', [[...selected], presetId, [...stageFilter], includedBooks])
       .then((result) => {
         if (current) setPreview(result)
       })
@@ -262,7 +324,7 @@ function useExportPreview(model: ExportInputs) {
     return () => {
       current = false
     }
-  }, [chaptersVisible, isData, selected, presetId, stageFilter])
+  }, [chaptersVisible, isData, selected, presetId, stageFilter, extraBooks, exportScope])
 
   return preview
 }
@@ -339,11 +401,12 @@ function useExportRun(model: ExportInputs) {
 }
 
 export function useExportModel() {
-  const options = useExportOptions()
-  const selection = useExportSelection(options)
-  const entities = useExportEntities(options.content, options.format)
+  const exportScope = useExportScope()
+  const options = useExportOptions(exportScope)
+  const selection = useExportSelection(options, exportScope)
+  const entities = useExportEntities(options.content, options.format, exportScope)
   const model = { ...options, ...selection, ...entities }
-  const preview = useExportPreview(model)
+  const preview = useExportPreview(model, exportScope)
   const execution = useExportRun(model)
   const exportDisabled = execution.busy
     || (model.chaptersVisible && model.selected.size === 0)

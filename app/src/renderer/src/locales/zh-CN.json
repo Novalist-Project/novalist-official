@@ -3939,7 +3939,8 @@
     "allThreads": "全部线索",
     "pinned": "已置顶（{{count}}）",
     "pin": "置顶",
-    "unpin": "取消置顶"
+    "unpin": "取消置顶",
+    "pinnedChapter": "章节"
   },
   "scratchpad": {
     "title": "随手记",

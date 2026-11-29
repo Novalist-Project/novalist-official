@@ -58,7 +58,9 @@ export function viewportBounds(
 
 export function useRelationshipsView() {
   const { t } = useTranslation()
-  const bookScope = useBookScope()
+  const rawBookScope = useBookScope()
+  const workspaceEpoch = useProjectStore((s) => s.workspaceEpoch)
+  const bookScope = `${rawBookScope}|${workspaceEpoch}`
   // Which entry the graph is centred on, and how far out it reaches. A whole
   // Codex on one canvas proves the links exist and answers nothing; the
   // question a writer has is "what is this one connected to".

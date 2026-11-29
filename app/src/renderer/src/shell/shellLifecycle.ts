@@ -1,7 +1,10 @@
 import { useEffect, type RefObject } from 'react'
 import { useProjectStore } from '../stores/projectStore'
-import { useShellStore } from '../stores/shellStore'
+import { bindProjectLoadedReader, useShellStore } from '../stores/shellStore'
 import { useUiScaleStore } from '../stores/uiScaleStore'
+import { peekProjectOpenView } from './paneWindowState'
+
+bindProjectLoadedReader(() => useProjectStore.getState().isLoaded)
 import { rpc } from '../rpc/client'
 import { hydrateWindow } from './bootstrap'
 import { hasSeenTour } from './FirstRunTour'
@@ -136,9 +139,12 @@ async function receiveSteamInvitation(connectString: string): Promise<void> {
 export function useProjectLanding(): void {
   const isLoaded = useProjectStore((s) => s.isLoaded)
 
-  // Opening a project lands on the dashboard, matching the Avalonia app.
+  // Opening a project lands on the dashboard (matching the Avalonia app),
+  // unless an explicit Bookshelf shortcut (World Bible / Series) asked for a view.
   useEffect(() => {
-    if (isLoaded) useShellStore.getState().setMainView('dashboard')
+    if (!isLoaded) return
+    const requested = peekProjectOpenView(useProjectStore.getState().projectPath)
+    useShellStore.getState().setMainView(requested ?? 'dashboard')
   }, [isLoaded])
 
   // The tour is offered once, and only with a project open: every stop switches

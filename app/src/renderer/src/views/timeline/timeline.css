@@ -206,6 +206,7 @@
   margin-top: var(--nl-space-tightest);
   border-radius: var(--nl-radius-pill);
   background: var(--nl-surface-input);
+  overflow: hidden;
 }
 
 .timeline-span-bar {

@@ -71,7 +71,18 @@ const writingSearchLeases = new WritingSearchLeaseBroker(
   (request, details) => writingPublications.publish(request, details),
   () => backend.requireResync('A writing replacement could not finish recovering.'))
 let writingRecoveryPending = false
-backend.onNotification((message) => workspaceWindows.receive(message))
+backend.onNotification((message) => {
+  const handled = workspaceWindows.receive(message)
+  if (message.method === 'workspace/changed') {
+    const payload = (Array.isArray(message.params) ? message.params[0] : message.params) as
+      | { state?: { isLoaded?: boolean } }
+      | undefined
+    if (payload?.state && payload.state.isLoaded === false) {
+      closeDetachedWindowsForProjectClose()
+    }
+  }
+  return handled
+})
 backend.onRequest((method, params) => collaboration.request(method, params))
 backend.onRestart(async () => {
   writingRecoveryPending = writingSearchLeases.hasLease
@@ -125,6 +136,20 @@ function recordPaneWindows(): void {
 function closingAllWindows(): void {
   recordPaneWindowsNow()
   paneSessions.freeze()
+}
+/**
+ * The open project closed: preserve its remembered undocked windows, detach
+ * the session so tearing those windows down does not erase the record, and
+ * close them so none remain alive against an unloaded workspace.
+ */
+function closeDetachedWindowsForProjectClose(): void {
+  recordPaneWindowsNow()
+  paneSessions.leave()
+  for (const win of paneWindows.windows()) {
+    if (win.isDestroyed()) continue
+    approvedCloses.add(win.id)
+    win.close()
+  }
 }
 const paneWindows = new PaneWindowRegistry<BrowserWindow>((bounds) => screen.getDisplayMatching(bounds).workArea, recordPaneWindows)
 
@@ -506,18 +531,25 @@ let pendingDeepLink: DeepLink | null = deepLinkFromArgv(process.argv)
 
 function deliverDeepLink(link: DeepLink | null): void {
   if (!link) return
-  const win = BrowserWindow.getAllWindows()[0]
+  const win = mainWindow
   if (!win || win.isDestroyed()) {
+    pendingDeepLink = link
+    if (app.isReady()) showMainWindow()
+    return
+  }
+  if (win.webContents.isLoadingMainFrame()) {
     pendingDeepLink = link
     return
   }
   if (win.isMinimized()) win.restore()
+  if (!win.isVisible()) win.show()
   win.focus()
   win.webContents.send('novalist:deep-link', link)
 }
 
 // The renderer asks once it is ready, which is how a cold start gets its link.
-ipcMain.handle('novalist:take-deep-link', () => {
+ipcMain.handle('novalist:take-deep-link', (event) => {
+  if (mainWindow && event.sender !== mainWindow.webContents) return null
   const link = pendingDeepLink
   pendingDeepLink = null
   return link
