@@ -1481,4 +1481,83 @@ public sealed class ExportImportNarrationWave6Tests : IDisposable
         cache.Clear();
         Assert.False(File.Exists(Path.Combine(cache.Root, saved)));
     }
+
+    [Fact]
+    public async Task ExportCoverage_HandlesEmptyOpenerMultiVolumeCloseAndMultilinePdfFootnote()
+    {
+        var ch1 = new ChapterData { Title = "Chapter 1", Order = 1 };
+        var sc1 = new SceneData
+        {
+            Title = "S1",
+            Order = 1,
+            ChapterGuid = ch1.Guid,
+            Footnotes = [new SceneFootnote { Id = "fn1", Number = 1, Text = "Line one\n\nLine two" }]
+        };
+        var ch2 = new ChapterData { Title = "Chapter 2", Order = 1 };
+        var sc2 = new SceneData { Title = "S2", Order = 1, ChapterGuid = ch2.Guid };
+        var ch3 = new ChapterData { Title = "Chapter 3", Order = 1 };
+        var sc3 = new SceneData { Title = "S3", Order = 1, ChapterGuid = ch3.Guid };
+
+        var book1 = new BookData
+        {
+            Id = "vol-1",
+            Name = "Volume I",
+            Chapters = [ch1],
+            ExportPresets =
+            [
+                new ExportPreset { Id = "dropcap-empty", DisplayName = "DropCap", DropCap = true, LeadInSmallCapsWords = 2 }
+            ]
+        };
+        var book2 = new BookData { Id = "vol-2", Name = "Volume II", Chapters = [ch2] };
+        var book3 = new BookData { Id = "vol-3", Name = "Volume III", Chapters = [ch3] };
+        var meta = new ProjectMetadata { Name = "Series", Books = [book1, book2, book3] };
+
+        _project.CurrentProject.Returns(meta);
+        _project.ActiveBook.Returns(book1);
+        _project.GetChaptersOrdered().Returns([ch1]);
+        _project.GetScenesForChapter(ch1.Guid).Returns([sc1]);
+        _project.ReadSceneContentAsync(ch1, sc1)
+            .Returns("<p><sup class=\"nv-fn\" data-fn-id=\"fn1\">1</sup></p>");
+        _project.LoadScenesManifestForAsync(book2).Returns(new ScenesManifest
+        {
+            Chapters = new Dictionary<string, List<SceneData>> { [ch2.Guid] = [sc2] }
+        });
+        _project.ReadSceneContentForAsync(book2, ch2, sc2).Returns("<p>Second volume prose.</p>");
+        _project.LoadScenesManifestForAsync(book3).Returns(new ScenesManifest
+        {
+            Chapters = new Dictionary<string, List<SceneData>> { [ch3.Guid] = [sc3] }
+        });
+        _project.ReadSceneContentForAsync(book3, ch3, sc3).Returns("<p>Third volume prose.</p>");
+
+        // 1. EPUB: DropCap fallback on footnote-only opener + multi-volume NAV/NCX closing.
+        var epubPath = PathIn("multi-vol-opener.epub");
+        await BuildExportService().ExportAsync(new ExportOptions
+        {
+            Format = ExportFormat.Epub,
+            Title = "Multi Volume",
+            PresetId = "dropcap-empty",
+            SelectedChapterGuids = [ch1.Guid],
+            IncludedBookIds = ["vol-2", "vol-3"]
+        }, epubPath);
+
+        var nav = ReadZipEntry(epubPath, "OEBPS/nav.xhtml");
+        var ncx = ReadZipEntry(epubPath, "OEBPS/toc.ncx");
+        Assert.Contains("Volume I", nav);
+        Assert.Contains("Volume II", nav);
+        Assert.Contains("Volume III", nav);
+        Assert.Contains("Volume I", ncx);
+        Assert.Contains("Volume II", ncx);
+        Assert.Contains("Volume III", ncx);
+
+        // 2. PDF: multi-line footnote with blank line exercises WordWrap multi-line splitting.
+        var pdfPath = PathIn("multiline-note.pdf");
+        await BuildExportService().ExportAsync(new ExportOptions
+        {
+            Format = ExportFormat.Pdf,
+            Title = "Notes Book",
+            SelectedChapterGuids = [ch1.Guid]
+        }, pdfPath);
+        Assert.True(File.Exists(pdfPath));
+        Assert.True(new FileInfo(pdfPath).Length > 0);
+    }
 }

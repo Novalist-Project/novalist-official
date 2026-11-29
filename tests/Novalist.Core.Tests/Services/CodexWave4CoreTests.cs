@@ -263,6 +263,25 @@ public sealed class CodexWave4CoreTests : IDisposable
         Assert.DoesNotContain(await sut.FindAsync(), m => m.EntityId == rose.Id);
     }
 
+    [Fact]
+    public async Task UnlinkedMentionService_AdvancesPastEarlierNonOverlappingExclusionInWindow()
+    {
+        var chapter = await _projects.CreateChapterAsync("Chapter Exclusion");
+        var scene = await _projects.CreateSceneAsync(chapter.Guid, "Scene Exclusion");
+        await _projects.WriteSceneContentAsync(chapter, scene, "<p>Rose garden Rose stood nearby.</p>");
+
+        var rose = new CharacterData
+        {
+            Name = "Rose",
+            Match = new EntityMatchSettings { Exclusions = ["se"] }
+        };
+        await _entities.SaveCharacterAsync(rose);
+
+        var sut = new UnlinkedMentionService(_projects, _entities);
+        var hit = Assert.Single(await sut.FindAsync(), m => m.EntityId == rose.Id);
+        Assert.Equal(2, hit.Count);
+    }
+
     // ── Bug 16: SanitizeFileName Windows reserved & cross-OS chars ──
 
     [Theory]
