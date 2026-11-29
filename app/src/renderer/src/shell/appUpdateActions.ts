@@ -1,6 +1,7 @@
 import type { AppUpdateState } from './appUpdateState'
 import { useExtensionsStore, type StoreUpdate } from '../stores/extensionsStore'
 import { useSettingsStore } from '../stores/settingsStore'
+import { extensionsAvailable } from '../views/extensions/ExtensionsUnavailable'
 import { flushWindowWrites } from './useWorkspaceWindow'
 
 export async function runUpdateCheck(state: AppUpdateState, manual: boolean): Promise<void> {
@@ -9,7 +10,7 @@ export async function runUpdateCheck(state: AppUpdateState, manual: boolean): Pr
   if (checkingRef.current || transferRef.current || launchTokenRef.current || installingRef.current) return
   const globalSettings = useSettingsStore.getState().view?.global
   const shouldCheckApp = !window.novalist.selfUpdateDisabled && (manual || globalSettings?.checkForUpdates !== false)
-  const shouldCheckExt = manual || globalSettings?.checkForExtensionUpdates !== false
+  const shouldCheckExt = extensionsAvailable() && (manual || globalSettings?.checkForExtensionUpdates !== false)
   if (!shouldCheckApp && !shouldCheckExt) return
   checkingRef.current = true
   setManualInstall(false)

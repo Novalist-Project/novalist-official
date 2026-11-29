@@ -273,7 +273,7 @@
 .map-peek-close {
   position: absolute;
   top: var(--nl-space-tighter);
-  right: var(--nl-space-tighter);
+  inset-inline-end: var(--nl-space-tighter);
   display: inline-flex;
   padding: var(--nl-space-hairline);
   color: var(--nl-text-subtle);

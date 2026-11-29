@@ -28,7 +28,13 @@ public class SettingsService : ISettingsService
 
     /// <summary>Interface languages a first launch adopts when the operating
     /// system uses one of them, whatever its region.</summary>
-    private static readonly string[] FirstLaunchLanguages = ["ar", "ru"];
+    private static readonly Dictionary<string, string> FirstLaunchLanguages = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ar"] = "ar",
+        ["de"] = "de",
+        ["ru"] = "ru",
+        ["zh"] = "zh-CN"
+    };
 
     public AppSettings Settings { get; private set; } = new();
 
@@ -58,9 +64,9 @@ public class SettingsService : ISettingsService
             var json = await Files.ReadTextAsync(_settingsPath);
             Settings = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions) ?? new AppSettings();
         }
-        else if (FirstLaunchLanguages.Contains(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName))
+        else if (FirstLaunchLanguages.TryGetValue(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, out var language))
         {
-            Settings.Language = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+            Settings.Language = language;
         }
         Settings.EnsureDefaults();
     }

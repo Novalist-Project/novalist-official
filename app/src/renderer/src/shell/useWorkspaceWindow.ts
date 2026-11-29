@@ -75,7 +75,10 @@ export async function loadWorkspaceSnapshot(): Promise<void> {
   if (previous.workspaceRecovering) {
     try {
       await useProjectStore.getState().refreshWorkspaceEditors(true)
-      if (!snapshot.state.isLoaded) await prepareProjectLibrary()
+      if (!snapshot.state.isLoaded) {
+        if (window.novalist.isMobile) void prepareProjectLibrary('background')
+        else await prepareProjectLibrary()
+      }
     }
     catch (error) {
       useProjectStore.setState({ workspaceRecoveryError: String(error) })
@@ -104,7 +107,7 @@ async function prepareResumedWorkspace(): Promise<void> {
   await useProjectStore.getState().refreshWorkspaceEditors()
   const state = useProjectStore.getState()
   if (state.isLoaded) return
-  if (window.novalist.platform !== 'android') await prepareProjectLibrary()
+  if (!window.novalist.isMobile) await prepareProjectLibrary()
   // Local close prepares its library once the broker releases the close reply.
   else if (!state.closingProject) void prepareProjectLibrary('background')
 }

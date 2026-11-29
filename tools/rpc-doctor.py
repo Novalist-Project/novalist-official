@@ -55,7 +55,6 @@ ALLOWED_UNCALLED = {
     "extensions/contributions": "host surface: read by the extension host rather than by the renderer",
     "collections/rename": "unwired: a collection can be made and deleted but not renamed",
     "collections/move": "unwired: a collection's entries cannot be reordered",
-    "dialogue/clearSpeaker": "unwired: a speaker can be assigned in the Dialogue view and never cleared",
     "entities/setGroup": "unwired: an entry's group is only reachable through the generic field save",
     "plot/setPlotlineDetail": "unwired: plotline importance, cast and resolution steps are stored with no editor",
 }

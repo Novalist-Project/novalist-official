@@ -106,6 +106,7 @@ test('installAppUpdate relies on launchAppUpdate close preflight instead of runn
   const calls = []
   const actions = loadRendererSource('src/shell/appUpdateActions.ts', {
     '../stores/extensionsStore': { useExtensionsStore: { getState: () => ({ checkStoreUpdates: async () => {}, storeUpdates: [] }) } },
+    '../views/extensions/ExtensionsUnavailable': { extensionsAvailable: () => true },
     '../stores/settingsStore': { useSettingsStore: { getState: () => ({ view: { global: {} } }) } },
     './useWorkspaceWindow': { flushWindowWrites: async () => { calls.push('flush') } }
   }, {
@@ -171,6 +172,7 @@ test('runUpdateCheck respects startup settings toggles while manual checks alway
         })
       }
     },
+    '../views/extensions/ExtensionsUnavailable': { extensionsAvailable: () => true },
     '../stores/settingsStore': { useSettingsStore: { getState: () => ({ view: { global: globalSettings } }) } },
     './useWorkspaceWindow': { flushWindowWrites: async () => {} }
   }, {

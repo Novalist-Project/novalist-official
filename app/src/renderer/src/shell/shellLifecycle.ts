@@ -1,5 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import { useProjectStore } from '../stores/projectStore'
+import { isProjectOpenInFlight } from '../stores/projectLibraryActions'
 import { bindProjectLoadedReader, useShellStore } from '../stores/shellStore'
 import { useUiScaleStore } from '../stores/uiScaleStore'
 import { peekProjectOpenView } from './paneWindowState'
@@ -26,7 +27,10 @@ export function useRecentProjects(): void {
       // interaction priority and coalesce them into one background refresh.
       clearTimeout(refreshTimer)
       refreshTimer = setTimeout(() => {
-        void useProjectStore.getState().loadRecents().catch(() => {})
+        const project = useProjectStore.getState()
+        if (isProjectOpenInFlight() || project.workspaceBusy || project.closingProject
+          || project.workspaceTransitionToken || project.workspaceRecovering) return
+        void project.loadRecents().catch(() => {})
         void refreshExternalScenes().catch(() => {})
       }, 250)
     }

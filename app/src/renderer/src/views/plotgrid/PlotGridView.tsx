@@ -464,7 +464,7 @@ function PlotGridTable({ t, grid, byCodex, setMenu, setEditingId, setPending, to
                   <td key={plotline.id}>
                     <button
                       className={`plotgrid-cell${assigned ? ' assigned' : ''}`}
-                      style={assigned ? { borderLeftColor: plotline.color } : undefined}
+                      style={assigned ? { borderInlineStartColor: plotline.color } : undefined}
                       aria-pressed={assigned}
                       aria-label={`${col.sceneTitle} · ${plotline.name}`}
                       onContextMenu={(event) => {

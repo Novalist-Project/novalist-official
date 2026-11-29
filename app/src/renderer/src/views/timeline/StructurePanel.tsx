@@ -34,6 +34,13 @@ interface StructureTemplate {
  *  precise instruments, and flagging a four-point drift would cry wolf. */
 const DRIFT_TOLERANCE = 8
 
+const BUILTIN_STRUCTURE_KEYS: Record<string, { name: string; description: string }> = {
+  'three-act': { name: 'structure.templates.threeAct.name', description: 'structure.templates.threeAct.description' },
+  'save-the-cat': { name: 'structure.templates.saveTheCat.name', description: 'structure.templates.saveTheCat.description' },
+  'hero-journey': { name: 'structure.templates.heroJourney.name', description: 'structure.templates.heroJourney.description' },
+  'seven-point': { name: 'structure.templates.sevenPoint.name', description: 'structure.templates.sevenPoint.description' }
+}
+
 /**
  * The story structure the book is written against, beat by beat.
  *
@@ -145,11 +152,18 @@ export function StructurePanel({ onTemplatesChanged }: {
           onChange={(e) => void choose(e.target.value)}
         >
           <option value="">{t('structure.none')}</option>
-          {templates.map((template) => (
-            <option key={template.id} value={template.id}>
-              {template.displayName} ({template.beatCount})
-            </option>
-          ))}
+          {templates.map((template) => {
+            const keys = !template.isCustom ? BUILTIN_STRUCTURE_KEYS[template.id] : undefined
+            return (
+              <option
+                key={template.id}
+                value={template.id}
+                title={keys ? t(keys.description) : template.description}
+              >
+                {keys ? t(keys.name) : template.displayName} ({template.beatCount})
+              </option>
+            )
+          })}
         </select>
         {beats.length > 0 && unfilled > 0 && (
           <button className="dialog-button" onClick={() => void fillGaps()}>

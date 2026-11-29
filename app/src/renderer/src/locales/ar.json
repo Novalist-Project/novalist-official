@@ -291,7 +291,13 @@
     "closePanel": "⁧العودة إلى الكتابة⁩",
     "binder": "⁧الفصول والمشاهد⁩",
     "inspector": "⁧سياق المشهد⁩",
-    "notes": "⁧الملخص والملاحظات⁩"
+    "notes": "⁧الملخص والملاحظات⁩",
+    "words_zero": "⁧{{count}} كلمة⁩",
+    "words_one": "⁧{{count}} كلمة⁩",
+    "words_two": "⁧كلمتان⁩",
+    "words_few": "⁧{{count}} كلمات⁩",
+    "words_many": "⁧{{count}} كلمة⁩",
+    "words_other": "⁧{{count}} كلمة⁩"
   },
   "bookshelf": {
     "loading": "⁧جارٍ تحميل المكتبة…⁩",
@@ -916,7 +922,29 @@
     "recentProjects": "⁧المشاريع الأخيرة⁩",
     "noRecentProjects": "⁧لا توجد مشاريع حديثة. أنشئ مشروعًا أو افتح مشروعًا للبدء.⁩",
     "removeFromList": "⁧إزالة من القائمة⁩",
-    "newProject": "⁧مشروع جديد⁩"
+    "newProject": "⁧مشروع جديد⁩",
+    "templates": {
+      "blank": {
+        "name": "⁧فارغ⁩",
+        "description": "⁧ابدأ بمشروع فارغ.⁩"
+      },
+      "threeAct": {
+        "name": "⁧رواية من ثلاثة فصول⁩",
+        "description": "⁧بنية كلاسيكية من ثلاثة فصول: التمهيد، المواجهة، والحل.⁩"
+      },
+      "saveTheCat": {
+        "name": "⁧أنقذ القطة (15 نقطة حبكة)⁩",
+        "description": "⁧بنية مخطط النقاط الدرامية لبليك سنايدر.⁩"
+      },
+      "heroJourney": {
+        "name": "⁧رحلة البطل⁩",
+        "description": "⁧الأحادي الأسطوري ذو الاثنتي عشرة مرحلة على طريقة كامبل.⁩"
+      },
+      "nonFiction": {
+        "name": "⁧غير روائي⁩",
+        "description": "⁧مقدمة، أجزاء، وخاتمة.⁩"
+      }
+    }
   },
   "settings": {
     "focus": "⁧التركيز⁩",
@@ -1383,7 +1411,7 @@
   "entityEditor": {
     "emptyState": "⁧اختر عنصرًا من اللوحة لتعديله.⁩",
     "save": "⁧حفظ⁩",
-    "close": "⁧✕ إغلاق⁩",
+    "close": "⁧إغلاق⁩",
     "basicInfo": "⁧معلومات أساسية⁩",
     "physicalAttributes": "⁧الصفات الجسدية⁩",
     "relationships": "⁧العلاقات⁩",
@@ -2045,7 +2073,8 @@
       "groupScene": "⁧المشهد⁩",
       "groupCodex": "⁧الموسوعة⁩",
       "noSuggestions": "⁧لا اقتراحات⁩",
-      "auditionLine": "⁧اسمع هذا السطر⁩"
+      "auditionLine": "⁧اسمع هذا السطر⁩",
+      "dismiss": "⁧تجاهل⁩"
     },
     "linkPrompt": "⁧عنوان الرابط (اتركه فارغًا لإزالة الرابط)⁩",
     "contextMenu.insertImage": "⁧إدراج صورة⁩"
@@ -2495,7 +2524,29 @@
     "formatWorldHtml": "⁧كل شيء (صفحة قابلة للتصفح)⁩",
     "alsoInclude": "⁧تضمين هذه الكتب أيضًا⁩",
     "forReaders": "⁧للقرّاء — استبعد كل ما هو معلَّم كغير مناسب للقرّاء⁩",
-    "formatAudiobook": "⁧كتاب صوتي⁩"
+    "formatAudiobook": "⁧كتاب صوتي⁩",
+    "presets": {
+      "default": {
+        "name": "⁧افتراضي⁩",
+        "description": "⁧خط Georgia بحجم 12 نقطة وتباعد أسطر 1.5 — تنسيق مقروء لملفات PDF وEPUB.⁩"
+      },
+      "shunnManuscript": {
+        "name": "⁧تنسيق مخطوطة شَن⁩",
+        "description": "⁧تنسيق تقديم قياسي للنشر: خط Courier بحجم 12 نقطة، تباعد مزدوج، وترويسة شَن.⁩"
+      },
+      "ebookFlow": {
+        "name": "⁧تدفق الكتاب الإلكتروني⁩",
+        "description": "⁧تباعد أكثر إحكاماً للقراءة الرقمية: خط Georgia بحجم 11 نقطة وتباعد 1.4 وهوامش أضيق.⁩"
+      },
+      "largePrint": {
+        "name": "⁧طباعة كبيرة⁩",
+        "description": "⁧خط بحجم 16 نقطة مع تباعد سخي وهوامش ضيقة لطبعة الخط الكبير.⁩"
+      },
+      "normseiten": {
+        "name": "⁧صفحات نورمزايتن القياسية⁩",
+        "description": "⁧الصفحات القياسية الألمانية: خط Courier New بحجم 12 نقطة، 60 حرفاً في السطر و30 سطراً في الصفحة (لـ DOCX فقط).⁩"
+      }
+    }
   },
   "expose": {
     "chars": "⁧{{value}} حرفًا⁩",
@@ -3521,7 +3572,25 @@
     "reviewGrouping": "⁧مراجعة تجميع الفصول الرئيسية⁩",
     "currentOrder": "⁧الترتيب الحالي⁩",
     "proposedOrder": "⁧الترتيب المقترح⁩",
-    "applyGrouping": "⁧تطبيق التجميع⁩"
+    "applyGrouping": "⁧تطبيق التجميع⁩",
+    "templates": {
+      "threeAct": {
+        "name": "⁧بنية الفصول الثلاثة⁩",
+        "description": "⁧التمهيد ← المواجهة ← الحل. 8 نقاط حبكة.⁩"
+      },
+      "saveTheCat": {
+        "name": "⁧أنقذ القطة⁩",
+        "description": "⁧بنية بليك سنايدر ذات الـ 15 نقطة حبكة.⁩"
+      },
+      "heroJourney": {
+        "name": "⁧رحلة البطل⁩",
+        "description": "⁧الأحادي الأسطوري ذو الاثنتي عشرة مرحلة على طريقة كامبل.⁩"
+      },
+      "sevenPoint": {
+        "name": "⁧قصة النقاط السبع⁩",
+        "description": "⁧بنية دان ويلز ذات النقاط السبع.⁩"
+      }
+    }
   },
   "stateOverride": {
     "title": "⁧كيف يتغيّر هذا عبر القصة⁩",
@@ -5170,14 +5239,20 @@
     "scene": "⁧المشهد⁩",
     "chapter": "⁧الفصل⁩",
     "manuscript": "⁧المخطوط⁩",
-    "words": "⁧الكلمات: {{count}}⁩",
+    "words": "⁧{{count}} كلمة⁩",
     "showWhole": "⁧عرض المخطوط كاملًا⁩",
     "empty": "⁧لا مشاهد في نطاق الكتابة هذا.⁩",
     "insertChapter": "⁧إدراج فصل⁩",
     "sceneCount_zero": "⁧لا مشاهد⁩",
     "sceneCount_two": "⁧مشهدان⁩",
     "sceneCount_few": "⁧{{count}} مشاهد⁩",
-    "sceneCount_many": "⁧{{count}} مشهدًا⁩"
+    "sceneCount_many": "⁧{{count}} مشهدًا⁩",
+    "words_zero": "⁧{{count}} كلمة⁩",
+    "words_one": "⁧{{count}} كلمة⁩",
+    "words_two": "⁧كلمتان⁩",
+    "words_few": "⁧{{count}} كلمات⁩",
+    "words_many": "⁧{{count}} كلمة⁩",
+    "words_other": "⁧{{count}} كلمة⁩"
   },
   "writing": {
     "conflict": "⁧تغيّر هذا المشهد في مكان آخر. راجع النسخة الأحدث قبل الحفظ.⁩",

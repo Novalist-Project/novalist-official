@@ -178,7 +178,7 @@ public sealed partial class WikiRpc
                         .Select(id => new WikiLinkTargetDto(display[id].Title, id, display[id].TypeKey)).ToArray()));
             }
             else
-                fields.Add(new WikiFieldDto(null, label, pair.Value, null, null));
+                fields.Add(new WikiFieldDto(null, label, FormatCustomFieldValue(def, pair.Value, _workspace.Settings.Settings.Language), null, null));
         }
         AddCustomProps(fields, entity.CustomProperties);
 
@@ -192,6 +192,24 @@ public sealed partial class WikiRpc
             entity.Id, type, typeLabel, entity.Name, entity.IsWorldBible,
             entity.Aliases.ToArray(), lead, null,
             Infobox(entity.Images, fields), Sections(entity.Sections), relationships, null);
+    }
+
+    internal static string FormatCustomFieldValue(
+        CustomEntityFieldDefinition? def, string value, string? language)
+    {
+        if (def?.Type != CustomPropertyType.Bool) return value;
+        var trimmed = value.Trim();
+        bool flag;
+        if (string.Equals(trimmed, "true", StringComparison.OrdinalIgnoreCase)) flag = true;
+        else if (string.Equals(trimmed, "false", StringComparison.OrdinalIgnoreCase)) flag = false;
+        else return value;
+
+        var lang = (language ?? string.Empty).Trim().ToLowerInvariant();
+        if (lang.StartsWith("de", StringComparison.Ordinal)) return flag ? "Ja" : "Nein";
+        if (lang.StartsWith("zh", StringComparison.Ordinal)) return flag ? "是" : "否";
+        if (lang.StartsWith("ar", StringComparison.Ordinal)) return flag ? "نعم" : "لا";
+        if (lang.StartsWith("ru", StringComparison.Ordinal)) return flag ? "Да" : "Нет";
+        return flag ? "Yes" : "No";
     }
 
     private Dictionary<string, (string Title, string TypeKey)> BuildDisplayMap(

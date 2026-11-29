@@ -26,15 +26,21 @@ function contextActionText() {
 function setContextMenuLabels(labelsJson) {
     try {
         window.NovalistEditorState.contextMenuLabels = JSON.parse(labelsJson);
+        const labels = window.NovalistEditorState.contextMenuLabels;
         const floatingLabels = {
-            'ft-bold': window.NovalistEditorState.contextMenuLabels.bold,
-            'ft-italic': window.NovalistEditorState.contextMenuLabels.italic,
-            'ft-underline': window.NovalistEditorState.contextMenuLabels.underline,
-            'ft-strike': window.NovalistEditorState.contextMenuLabels.strikethrough,
-            'ft-highlight': window.NovalistEditorState.contextMenuLabels.highlight,
-            'ft-link': window.NovalistEditorState.contextMenuLabels.link,
-            'ft-comment': window.NovalistEditorState.contextMenuLabels.addComment,
-            'ft-footnote': window.NovalistEditorState.contextMenuLabels.addFootnote
+            'ft-bold': labels.bold,
+            'ft-italic': labels.italic,
+            'ft-underline': labels.underline,
+            'ft-strike': labels.strikethrough,
+            'ft-highlight': labels.highlight,
+            'ft-link': labels.link,
+            'ft-comment': labels.addComment,
+            'ft-footnote': labels.addFootnote
+        };
+        const floatingButtonText = {
+            'ft-link': labels.link,
+            'ft-comment': labels.comment || labels.addComment,
+            'ft-footnote': labels.footnote || labels.addFootnote
         };
         for (const id in floatingLabels) {
             const button = document.getElementById(id);
@@ -42,11 +48,12 @@ function setContextMenuLabels(labelsJson) {
             if (!button || !label) continue;
             button.title = label;
             button.setAttribute('aria-label', label);
-            if (id === 'ft-comment' || id === 'ft-footnote' || id === 'ft-link') {
-                button.textContent = label;
+            if (floatingButtonText[id]) {
+                button.textContent = floatingButtonText[id];
             }
         }
-        const labels = window.NovalistEditorState.contextMenuLabels;
+        const dismiss = document.querySelector('#grammar-popup .gp-dismiss');
+        if (dismiss && labels.dismiss) dismiss.textContent = labels.dismiss;
         const picker = document.getElementById('ft-style');
         picker.setAttribute('aria-label', labels.paragraphStyle || 'Paragraph style');
         document.getElementById('floating-toolbar').setAttribute('aria-label', labels.quickEdit || 'Quick edit');

@@ -85,8 +85,8 @@
 /* Group scrolled to via Today / Pan / Jump. */
 .timeline-group.highlighted .timeline-group-label {
   color: var(--nl-accent);
-  border-left: 2px solid var(--nl-accent);
-  padding-left: var(--nl-space-sm);
+  border-inline-start: 2px solid var(--nl-accent);
+  padding-inline-start: var(--nl-space-sm);
 }
 
 /* Lanes: one row per value of whatever the timeline is split by, its events

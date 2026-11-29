@@ -67,7 +67,8 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
         ct = operation.Token;
         workspace.RequireNoSharedSession();
         destination = Path.GetFullPath(destination);
-        if (Directory.Exists(destination) || File.Exists(destination)) throw new IOException("Choose a new folder for the shared project.");
+        if (await workspace.FileService.DirectoryExistsAsync(destination) || await workspace.FileService.ExistsAsync(destination))
+            throw new IOException("Choose a new folder for the shared project.");
         var runtime = await PrepareAsync(server, link, ct);
         var previousRoot = workspace.Projects.ProjectRoot;
         var installed = false;
@@ -84,7 +85,7 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
             await archive.FlushAsync(ct);
             archive.Flush(true);
             archive.Position = 0;
-            var state = await ProjectCheckpoint.InstallAsync(archive, destination, RetainedProjectCopies.FreeSpace(destination), ct);
+            var state = await ProjectCheckpoint.InstallAsync(archive, destination, RetainedProjectCopies.FreeSpace(destination), ct, workspace.SyncFileSystem);
             installed = true;
             await workspace.OpenProjectAsync(destination);
             archive.Position = 0;
@@ -102,7 +103,7 @@ internal sealed partial class HostedProjectWorkspace : IDisposable
                 {
                     if (previousRoot is not null) await workspace.OpenProjectAsync(previousRoot);
                     else await workspace.CloseProjectAsync();
-                    Directory.Delete(destination, recursive: true);
+                    await workspace.FileService.DeleteDirectoryAsync(destination, recursive: true);
                 }
             }
             finally { await runtime.DisposeAsync(); }
