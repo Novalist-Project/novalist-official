@@ -647,41 +647,233 @@ public sealed class TimelineRpcTests : IDisposable
     }
 
     [Fact]
-    public async Task RemovingATimelineKeepsItsEvents()
+    public async Task RemovingATimelineCanMoveItsEventsToAnotherTimeline()
     {
-        // The container goes; the writer's events are not thrown away with it.
         var view = await _rpc.AddTimelineAsync("Backstory");
         var backstory = view.Timelines[1].Id;
         await _rpc.SetActiveTimelineAsync(backstory);
         await _rpc.SaveEventAsync(null, "The founding", "0050-01-01", "", "world", null);
 
-        view = await _rpc.DeleteTimelineAsync(backstory);
+        view = await _rpc.DeleteTimelineAsync(backstory, "move", "main");
 
         Assert.Single(view.Timelines);
-        // Back on the first timeline rather than gone.
-        Assert.Null(FirstManual().TimelineIds);
         Assert.Equal(string.Empty, view.ActiveTimelineId);
         Assert.Contains(AllEvents(await _rpc.SetActiveTimelineAsync("main")),
             e => e.Title == "The founding");
     }
 
     [Fact]
-    public async Task TheFirstTimelineCannotBeRemoved()
+    public async Task RemovingATimelineCanDeleteSharedEventsAndClearDependencies()
     {
-        // It is where everything unassigned lives; without it those events
-        // would have no home.
-        await _rpc.AddTimelineAsync("Backstory");
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+        await _rpc.SaveEventAsync(null, "Anchor", "2000-01-01", "", "plot", null,
+            timelineIds: ["main", backstory]);
+        var anchor = FirstManual();
+        await _rpc.SaveEventAsync(null, "Dependent", "2000-01-02", "", "plot", null,
+            timelineIds: ["main"], dependsOnEventId: anchor.Id);
 
-        var view = await _rpc.DeleteTimelineAsync("main");
+        await _rpc.DeleteTimelineAsync(backstory, "delete");
 
-        Assert.Equal(2, view.Timelines.Count);
-        Assert.Equal("main", view.Timelines[0].Id);
+        var events = _workspace.Projects.ProjectSettings.Timeline.ManualEvents;
+        var remaining = Assert.Single(events);
+        Assert.Equal("Dependent", remaining.Title);
+        Assert.Null(remaining.DependsOnEventId);
+        Assert.DoesNotContain(AllEvents(await _rpc.SetActiveTimelineAsync("main")), e => e.Title == "Anchor");
+    }
+
+    [Fact]
+    public async Task RemovingATimelineCanPutItsEventsOnAnOrphanedTimeline()
+    {
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+        await _rpc.SetActiveTimelineAsync(backstory);
+        await _rpc.SaveEventAsync(null, "The founding", "0050-01-01", "", "world", null);
+
+        view = await _rpc.DeleteTimelineAsync(backstory, "orphan");
+
+        var orphaned = Assert.Single(view.Timelines, t => t.Name == "Orphaned");
+        Assert.DoesNotContain(view.Timelines, t => t.Id == backstory);
+        Assert.Contains(AllEvents(await _rpc.SetActiveTimelineAsync(orphaned.Id)),
+            e => e.Title == "The founding");
+    }
+
+    [Fact]
+    public async Task TimelineCsvRoundTripsQuotedFields()
+    {
+        var chapter = await _workspace.Projects.CreateChapterAsync("Chapter, One");
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+        await _rpc.SaveEventAsync(null, "A \"great\", event", "2000-01-01",
+            "First line\nSecond, line", "plot", chapter.Guid,
+            characters: ["Alice", "Bob"], locations: ["Harbour"], endDate: "2000-01-02",
+            timelineIds: [backstory], dateLocked: true);
+        var path = Path.Combine(_root, "outline.csv");
+        await new ExportService(_workspace.Projects).ExportTimelineOutlineAsync(path);
+        await _rpc.DeleteTimelineAsync(backstory, "delete");
+
+        view = await _rpc.ImportTimelineOutlineAsync(path);
+
+        var imported = Assert.Single(_workspace.Projects.ProjectSettings.Timeline.ManualEvents);
+        Assert.Equal("A \"great\", event", imported.Title);
+        Assert.Equal($"First line{Environment.NewLine}Second, line", imported.Description);
+        Assert.Equal("2000-01-01", imported.Date);
+        Assert.Equal("2000-01-02", imported.EndDate);
+        Assert.True(imported.DateLocked);
+        Assert.Equal(chapter.Guid, imported.LinkedChapterGuid);
+        Assert.Equal(new[] { "Alice", "Bob" }, imported.Characters);
+        Assert.Equal(new[] { "Harbour" }, imported.Locations);
+        var restored = Assert.Single(view.Timelines, t => t.Name == "Backstory");
+        Assert.Contains(AllEvents(await _rpc.SetActiveTimelineAsync(restored.Id)),
+            e => e.Title == "A \"great\", event");
+    }
+
+    [Fact]
+    public async Task InvalidOutlineDoesNotImportEarlierRows()
+    {
+        var path = Path.Combine(_root, "invalid.csv");
+        await File.WriteAllTextAsync(path,
+            "Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description\n" +
+            "Valid,,,,,,,,,\nInvalid,,,,,,,,Missing chapter,\n");
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.ImportTimelineOutlineAsync(path));
+
+        Assert.Empty(_workspace.Projects.ProjectSettings.Timeline.ManualEvents);
+        Assert.DoesNotContain(AllEvents(await _rpc.Get()), e => e.Title == "Valid");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Name,Date\n")]
+    [InlineData("Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description, name \n")]
+    [InlineData("Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description\nShort,2020\n")]
+    [InlineData("Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description\n ,,,,,,,,,\n")]
+    [InlineData("Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description\nEvent,,,yes,,,,,,\n")]
+    public async Task InvalidOutlineIsRejectedWithoutAddingEvents(string csv)
+    {
+        var path = Path.Combine(_root, "invalid.csv");
+        await File.WriteAllTextAsync(path, csv);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.ImportTimelineOutlineAsync(path));
+        Assert.Empty(_workspace.Projects.ProjectSettings.Timeline.ManualEvents);
+    }
+
+    [Fact]
+    public async Task ImportOutlineResolvesNamesIdsAndListsWithoutDuplicatingTracksOrCategories()
+    {
+        var first = await _workspace.Projects.CreateChapterAsync("Same");
+        await _workspace.Projects.CreateChapterAsync("same");
+        var timeline = _workspace.Projects.ProjectSettings.Timeline;
+        var path = Path.Combine(_root, "outline.csv");
+        await File.WriteAllTextAsync(path,
+            Csv.Row([" description ", "link to chapter", "category", "where", "who was there", "timeline name", "pin this date", "ends", "date", "name"]) +
+            Csv.Row(["Notes", first.Guid, "Custom", "[\"[Vault]\",\"Harbour; Bay\"]", "[\"Alice; Bob\",\"[Mira]\"]", "[\"Back; story\",\"Back; story\"]", "true", "2020-01-02", "2020-01-01", "First"]) +
+            Csv.Row(["", "", "custom", " Port ; ; Hill ", " Alice ; Bob ", "[\"back; story\"]", "False", "", "", "Second"]) +
+            Csv.Row(["", "", "", "", "", "", "", "", "", "Implicit"]) +
+            Csv.Row(["", "", "plot", "", "", "Main; Main", "", "", "", "Known category"]));
+
+        await _rpc.ImportTimelineOutlineAsync(path);
+
+        var created = timeline.ManualEvents.Single(e => e.Title == "First");
+        var second = timeline.ManualEvents.Single(e => e.Title == "Second");
+        var implicitEvent = timeline.ManualEvents.Single(e => e.Title == "Implicit");
+        Assert.True(created.DateLocked);
+        Assert.False(second.DateLocked);
+        Assert.Equal(first.Guid, created.LinkedChapterGuid);
+        Assert.Equal(["Alice; Bob", "[Mira]"], created.Characters);
+        Assert.Equal(["[Vault]", "Harbour; Bay"], created.Locations);
+        Assert.Equal(["Alice", "Bob"], second.Characters);
+        Assert.Equal(["Port", "Hill"], second.Locations);
+        Assert.Equal("Notes", created.Description);
+        Assert.Equal("2020-01-02", created.EndDate);
+        var custom = Assert.Single(timeline.Categories, c => c.Name == "Custom");
+        Assert.Equal(custom.Id, created.CategoryId);
+        Assert.Equal(custom.Id, second.CategoryId);
+        Assert.Equal("", implicitEvent.CategoryId);
+        var track = Assert.Single(timeline.Timelines, t => t.Name == "Back; story");
+        Assert.Equal([track.Id], created.TimelineIds);
+        Assert.Equal([track.Id], second.TimelineIds);
+        Assert.Equal("plot", timeline.ManualEvents.Single(e => e.Title == "Known category").CategoryId);
+        Assert.Equal(["main"], timeline.ManualEvents.Single(e => e.Title == "Known category").TimelineIds);
+        Assert.Null(implicitEvent.TimelineIds);
+        Assert.Contains(AllEvents(await _rpc.SetActiveTimelineAsync(timeline.Timelines[0].Id)), e => e.Title == "Implicit");
+    }
+
+    [Fact]
+    public async Task ImportOutlineRejectsAmbiguousChapterTitlesWithoutAddingEvents()
+    {
+        await _workspace.Projects.CreateChapterAsync("Same");
+        await _workspace.Projects.CreateChapterAsync("same");
+        var path = Path.Combine(_root, "outline.csv");
+        await File.WriteAllTextAsync(path,
+            Csv.Row(["Name", "Date", "Ends", "Pin this date", "Timeline name", "Who Was There", "Where", "Category", "Link to Chapter", "Description"]) +
+            Csv.Row(["Event", "", "", "", "", "", "", "", "same", ""]));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.ImportTimelineOutlineAsync(path));
+        Assert.Empty(_workspace.Projects.ProjectSettings.Timeline.ManualEvents);
+    }
+
+    [Fact]
+    public async Task MovingSharedEventsDoesNotDuplicateTargetAndUnknownTimelineIsIgnored()
+    {
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+        await _rpc.SaveEventAsync(null, "Shared", "", "", "plot", null, timelineIds: ["main", backstory]);
+
+        await _rpc.DeleteTimelineAsync("missing", "delete");
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.DeleteTimelineAsync(backstory, "move", "missing"));
+        await _rpc.DeleteTimelineAsync(backstory, "move", "main");
+
+        Assert.Equal(["main"], FirstManual().TimelineIds);
+        Assert.Contains(AllEvents(await _rpc.SetActiveTimelineAsync("main")), e => e.Title == "Shared");
+    }
+
+    [Fact]
+    public async Task MovingEventsRequiresAnExistingDifferentTarget()
+    {
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+        await _rpc.SetActiveTimelineAsync(backstory);
+        await _rpc.SaveEventAsync(null, "Kept", "", "", "plot", null);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.DeleteTimelineAsync(backstory, "move", backstory));
+
+        Assert.Contains(AllEvents(await _rpc.Get()), e => e.Title == "Kept");
+        Assert.Contains((await _rpc.Get()).Timelines, t => t.Id == backstory);
+    }
+
+    [Fact]
+    public async Task RemovingATimelineRejectsUnknownDisposition()
+    {
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+
+        await Assert.ThrowsAsync<ArgumentException>(() => _rpc.DeleteTimelineAsync(backstory, "unknown"));
+
+        Assert.Contains((await _rpc.Get()).Timelines, t => t.Id == backstory);
+    }
+
+    [Fact]
+    public async Task RemovingTheFirstTimelineMovesUnassignedEventsAndKeepsManuscript()
+    {
+        var chapter = await _workspace.Projects.CreateChapterAsync("First chapter", "2000-01-01");
+        await _rpc.SaveEventAsync(null, "Unassigned", "2000-01-02", "", "plot", null);
+        var view = await _rpc.AddTimelineAsync("Backstory");
+        var backstory = view.Timelines[1].Id;
+
+        view = await _rpc.DeleteTimelineAsync("main", "move", backstory);
+
+        Assert.Single(view.Timelines);
+        Assert.Equal(backstory, view.Timelines[0].Id);
+        var events = AllEvents(await _rpc.SetActiveTimelineAsync(backstory));
+        Assert.Contains(events, e => e.Title == "Unassigned");
+        Assert.Contains(events, e => e.Id == $"ch-{chapter.Guid}");
     }
 
     [Fact]
     public async Task TheLastTimelineCannotBeRemovedEither()
     {
-        var view = await _rpc.DeleteTimelineAsync("main");
+        var view = await _rpc.DeleteTimelineAsync("main", "delete");
 
         Assert.Single(view.Timelines);
     }

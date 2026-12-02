@@ -21,7 +21,14 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Timeline outlines** — import manual events from a CSV using the new Outline controls in the Timeline heading.
+- **Timeline management** — add or rename timelines from the heading. When removing a timeline, move its events to another timeline, delete them, or move them to a new **Orphaned** timeline.
+
+### Changed
+
+- **Export Outline** now saves manual timeline events as a CSV instead of a Markdown file.
 
 ---
 
