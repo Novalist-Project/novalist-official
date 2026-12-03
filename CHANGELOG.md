@@ -21,6 +21,12 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
+Nothing yet.
+
+---
+
+## [3.8.2] - 2026-12-04
+
 ### Added
 
 - **Editable Markdown** — export the selected manuscript with chapter and scene names that Manuscript Import can read back.
@@ -1998,7 +2004,8 @@ First public release.
 
 ---
 
-[Unreleased]: https://github.com/Drommedhar/novalist-official/compare/v3.8.1...HEAD
+[Unreleased]: https://github.com/Drommedhar/novalist-official/compare/v3.8.2...HEAD
+[3.8.2]: https://github.com/Drommedhar/novalist-official/compare/v3.8.1...v3.8.2
 [3.8.1]: https://github.com/Drommedhar/novalist-official/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/Drommedhar/novalist-official/compare/v3.7.2...v3.8.0
 [3.7.2]: https://github.com/Drommedhar/novalist-official/compare/v3.7.0...v3.7.2
