@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { useDialogKeyboard } from '../../shell/useDialogKeyboard'
+import { useWorkspaceDialogGuard } from '../../shell/useWorkspaceDialogGuard'
 import { MotionPresence } from '../../shell/MotionPresence'
 import { rpc } from '../../rpc/client'
 
@@ -22,7 +25,7 @@ export function TimelineDialogs({ addingTimeline, t, setAddingTimeline, setData,
       <MotionPresence>{renamingTimeline && (
         <InputDialog
           title={t('explorer.contextRename')}
-          placeholder={data.timelines.find((l) => l.id === data.activeTimelineId)?.name ?? ''}
+          initialValue={data.timelines.find((l) => l.id === data.activeTimelineId)?.name ?? ''}
           onCancel={() => setRenamingTimeline(false)}
           onSubmit={(name) => {
             setRenamingTimeline(false)
@@ -33,17 +36,7 @@ export function TimelineDialogs({ addingTimeline, t, setAddingTimeline, setData,
         />
       )}</MotionPresence>
       <MotionPresence>{removingTimeline && (
-        <ConfirmDialog
-          title={t('timeline.removeTimeline')}
-          message={t('timeline.removeTimelineHint')}
-          onCancel={() => setRemovingTimeline(false)}
-          onConfirm={() => {
-            setRemovingTimeline(false)
-            void rpc
-              .request<TimelineDto>('timeline/deleteTimeline', [data.activeTimelineId])
-              .then(setData)
-          }}
-        />
+        <RemoveTimelineDialog data={data} t={t} onCancel={() => setRemovingTimeline(false)} onRemoved={setData} />
       )}</MotionPresence>
       <MotionPresence>{pending?.kind === 'create' && (
         <TimelineEventEditor
@@ -89,4 +82,41 @@ export function TimelineDialogs({ addingTimeline, t, setAddingTimeline, setData,
         />
       )}</MotionPresence>
   </>
+}
+
+function RemoveTimelineDialog({ data, t, onCancel, onRemoved }: {
+  data: TimelineDto
+  t: TimelineViewState['t']
+  onCancel: () => void
+  onRemoved: TimelineViewState['setData']
+}): React.JSX.Element {
+  useWorkspaceDialogGuard()
+  const keyboard = useDialogKeyboard(onCancel)
+  const others = data.timelines.filter((line) => line.id !== data.activeTimelineId)
+  const [disposition, setDisposition] = useState('move')
+  const [target, setTarget] = useState(others[0]?.id ?? '')
+  const [error, setError] = useState('')
+  return (
+    <div className="dialog-overlay" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div className="dialog-card" role="dialog" aria-modal="true" aria-label={t('timeline.removeTimeline')} {...keyboard}>
+        <div className="dialog-title">{t('timeline.removeTimeline')}</div>
+        <p className="dialog-message">{t('timeline.removeTimelinePrompt')}</p>
+        <label><input type="radio" name="timeline-disposition" checked={disposition === 'move'} onChange={() => setDisposition('move')} /> {t('timeline.removeOptionMove')}</label>
+        <select className="dialog-input" aria-label={t('timeline.selectTargetTimeline')} value={target} disabled={disposition !== 'move'} onChange={(e) => setTarget(e.target.value)}>
+          {others.map((line) => <option key={line.id} value={line.id}>{line.name}</option>)}
+        </select>
+        <label><input type="radio" name="timeline-disposition" checked={disposition === 'delete'} onChange={() => setDisposition('delete')} /> {t('timeline.removeOptionDelete')}</label>
+        <label><input type="radio" name="timeline-disposition" checked={disposition === 'orphan'} onChange={() => setDisposition('orphan')} /> {t('timeline.removeOptionOrphan')}</label>
+        {error && <p role="alert">{error}</p>}
+        <div className="dialog-actions">
+          <button className="dialog-button" onClick={onCancel}>{t('dialog.cancel')}</button>
+          <button className="dialog-button danger" disabled={disposition === 'move' && !target} onClick={() => {
+            void rpc.request<TimelineDto>('timeline/deleteTimeline', [data.activeTimelineId, disposition, target])
+              .then((result) => { onRemoved(result); onCancel() })
+              .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : String(reason)))
+          }}>{t('explorer.contextDelete')}</button>
+        </div>
+      </div>
+    </div>
+  )
 }

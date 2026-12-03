@@ -23,6 +23,8 @@ could encounter in a previously released version.
 
 ### Added
 
+- **Timeline outlines** — import manual events from a CSV using the new Outline controls in the Timeline heading.
+- **Timeline management** — add or rename timelines from the heading. When removing a timeline, move its events to another timeline, delete them, or move them to a new **Orphaned** timeline.
 - **Manual dialogue indents** — press Tab before a line of dialogue or elsewhere in scene text to insert a tab at the cursor.
 - **Russian interface** — choose Russian in Settings for translated menus, views and dialogs, with counts worded for Russian, such as «3 сцены» and «5 сцен». A new installation on a Russian system starts in Russian, and the AI Assistant answers in Russian by default. EPUB exports of Russian books describe their accessibility in Russian. Translation by @wildfool31-hue.
 - **Pin chapters in the Binder** — pin and unpin chapters from the chapter menu so favorite chapters appear in the Binder's Pinned section alongside pinned scenes.
@@ -30,6 +32,7 @@ could encounter in a previously released version.
 
 ### Changed
 
+- **Export Outline** now saves manual timeline events as a CSV instead of a Markdown file.
 - **Font Family suggestions** — the font fields in Settings now suggest every font installed on your computer (including non-Latin-only scripts such as Arabic, CJK, Hebrew, Cyrillic, and Devanagari), with the bundled fonts first, so you can find and pick one without knowing its exact name. Type part of a name to narrow the list.
 - **Relationship targets** — a target written as a first name or as a comma-separated list now writes the matching row on every entry it names, exactly as the Relationships graph draws it. A name shared by two entries draws no line and writes nothing until it is spelled out in full.
 - **Inverse role box** — it now shows what the other entry calls the relationship when you come back, and editing it updates that entry's row instead of adding a second one.

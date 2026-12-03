@@ -2,6 +2,54 @@
    source pills, jumped-to group highlight, and linked-chapter action.
    Shared timeline layout lives in shell.css. */
 
+.timeline-action-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.timeline-action-label {
+  max-inline-size: var(--nl-inline-editor-width);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--nl-text-dim);
+  font-size: var(--nl-font-caption);
+  font-weight: var(--nl-weight-title);
+}
+
+.timeline-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.desktop-view-heading-end:has(.timeline-action-group) {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.desktop-view-actions > .timeline-action-group {
+  padding-inline-end: var(--nl-space-sm);
+  border-inline-end: var(--nl-rule-width) solid var(--nl-border);
+}
+
+/* The Filter toggle re-enters the heading when its row is closed. */
+.desktop-view-actions > .timeline-add-event {
+  order: 1;
+}
+
+.timeline-track-select {
+  max-inline-size: var(--nl-inline-editor-width);
+}
+
+.timeline-outline-error {
+  padding-inline: var(--nl-space-md);
+  color: var(--nl-danger);
+}
+
 /* Date navigation cluster (prev / next / today / jump-to-date). */
 .timeline-nav {
   display: flex;

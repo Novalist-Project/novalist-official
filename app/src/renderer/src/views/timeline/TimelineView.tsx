@@ -16,7 +16,6 @@ import { StructurePanel } from './StructurePanel'
 
 import { useFilterStore } from '../../stores/filterStore'
 import { useIsPhone } from '../../shell/useIsPhone'
-import { FilterBar } from '../../shell/FilterBar'
 
 import './timeline.css'
 
@@ -110,7 +109,6 @@ export function TimelineView(): React.JSX.Element {
   const { setPending, t, isPhone, toolbarOpen, setToolbarOpen, setData, structures, structureOpen, setStructureOpen, availableCharacters, characterFilter, availableLocations, locationFilter, readingOrder, setReadingOrder, laneBy, setLaneBy, sourceFilter, setSourceFilter, data, chooseTimeline, setRenamingTimeline, setRemovingTimeline, setAddingTimeline, setView, pan, scrollToDate, anchorDate, setStructures, lanes, openLinkedChapter, matchesFilters, highlightedKey, groupRefs, spanOf, renderChip, addingTimeline, renamingTimeline, removingTimeline, pending, save, manualId } = state
   return (
     <div className="timeline" ref={timelineRef}>
-      <FilterBar />
       <TimelineToolbar setPending={setPending} t={t} isPhone={isPhone} toolbarOpen={toolbarOpen} setToolbarOpen={setToolbarOpen} setData={setData} structures={structures} structureOpen={structureOpen} setStructureOpen={setStructureOpen} availableCharacters={availableCharacters} characterFilter={characterFilter} availableLocations={availableLocations} locationFilter={locationFilter} readingOrder={readingOrder} setReadingOrder={setReadingOrder} laneBy={laneBy} setLaneBy={setLaneBy} sourceFilter={sourceFilter} setSourceFilter={setSourceFilter} data={data} chooseTimeline={chooseTimeline} setRenamingTimeline={setRenamingTimeline} setRemovingTimeline={setRemovingTimeline} setAddingTimeline={setAddingTimeline} setView={setView} pan={pan} scrollToDate={scrollToDate} anchorDate={anchorDate} />
 
       {/* A sub-view of the Timeline rather than its own place: structure is

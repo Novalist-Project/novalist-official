@@ -152,7 +152,7 @@ function registerFilePicker(): void {
       mode?: string,
       options?: FilePickerOptions
     ) => {
-      const manuscriptExtensions = Array.isArray(options?.extensions)
+      const extensions = Array.isArray(options?.extensions)
         ? [
             ...new Set(
               options.extensions
@@ -162,10 +162,10 @@ function registerFilePicker(): void {
             )
           ]
         : []
-      const manuscriptFilterName =
+      const filterName =
         typeof options?.filterName === 'string' && options.filterName.trim().length > 0
           ? options.filterName.trim().slice(0, 80)
-          : 'Manuscripts'
+          : mode === 'manuscript' ? 'Manuscripts' : 'Files'
       const scrivenerAccessTitle =
         typeof options?.scrivenerAccessTitle === 'string' &&
         options.scrivenerAccessTitle.trim().length > 0
@@ -174,7 +174,7 @@ function registerFilePicker(): void {
       // The backend owns the readable-format list. Opening an unrestricted picker
       // while that list is unavailable would recreate the mismatch this mode is
       // meant to prevent.
-      if (mode === 'manuscript' && manuscriptExtensions.length === 0) return null
+      if (mode === 'manuscript' && extensions.length === 0) return null
 
       const win = BrowserWindow.fromWebContents(event.sender)
       const result = await dialog.showOpenDialog(win!, {
@@ -184,15 +184,8 @@ function registerFilePicker(): void {
         // package or a suffixless Scrivenix project directory.
         securityScopedBookmarks: mode === 'manuscript' && isSandboxedMas,
         filters:
-          mode === 'all'
-            ? [{ name: 'All files', extensions: ['*'] }]
-            : mode === 'manuscript'
-              ? [
-                  {
-                    name: manuscriptFilterName,
-                    extensions: manuscriptExtensions
-                  }
-                ]
+          mode === 'all' || mode === 'manuscript'
+            ? [extensions.length > 0 ? { name: filterName, extensions } : { name: 'All files', extensions: ['*'] }]
             : [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif'] }]
       })
       if (result.canceled || result.filePaths.length === 0) return null

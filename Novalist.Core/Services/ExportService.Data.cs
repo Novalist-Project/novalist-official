@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Novalist.Core.Models;
 
 namespace Novalist.Core.Services;
@@ -290,72 +291,34 @@ public partial class ExportService
     private static string Join(IEnumerable<string>? values)
         => values == null ? string.Empty : string.Join("; ", values.Where(v => !string.IsNullOrWhiteSpace(v)));
 
-    /// <summary>
-    /// Export the project's timeline as a chronological outline (Markdown).
-    /// Groups events by their linked chapter when present; otherwise lists them
-    /// under "Unscheduled events" in <see cref="TimelineManualEvent.Order"/>.
-    /// </summary>
+    /// <summary>Export authored timeline events as a spreadsheet outline.</summary>
     public async Task ExportTimelineOutlineAsync(string outputPath)
     {
-        var timeline = _projectService.ProjectSettings?.Timeline ?? new TimelineData();
-        var chapters = _projectService.GetChaptersOrdered().ToList();
-        var categories = timeline.Categories.ToDictionary(c => c.Id, c => c.Name, StringComparer.OrdinalIgnoreCase);
-
+        var timeline = _projectService.ProjectSettings.Timeline;
+        var chapterList = _projectService.GetChaptersOrdered().ToList();
+        var duplicateTitles = chapterList.GroupBy(c => c.Title, StringComparer.OrdinalIgnoreCase)
+            .Where(g => g.Count() > 1).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var chapters = chapterList.ToDictionary(c => c.Guid, c => duplicateTitles.Contains(c.Title) ? c.Guid : c.Title);
+        var categories = timeline.Categories.ToDictionary(c => c.Id, c => c.Name);
+        var tracks = timeline.Timelines.ToDictionary(t => t.Id, t => t.Name);
+        var firstTrack = timeline.Timelines.FirstOrDefault()?.Name ?? "";
+        static string Names(IEnumerable<string> names)
+        {
+            var values = names.ToArray();
+            return values.Any(n => n.Contains(';') || n.TrimStart().StartsWith('['))
+                ? JsonSerializer.Serialize(values) : string.Join("; ", values);
+        }
         var sb = new StringBuilder();
-        sb.AppendLine("# Story Outline");
-        sb.AppendLine();
-
-        var eventsByChapter = timeline.ManualEvents
-            .GroupBy(ev => string.IsNullOrWhiteSpace(ev.LinkedChapterGuid) ? string.Empty : ev.LinkedChapterGuid)
-            .ToDictionary(g => g.Key, g => g.OrderBy(e => e.Order).ToList());
-
-        foreach (var chapter in chapters)
+        sb.Append(Csv.Row(["Name", "Date", "Ends", "Pin this date", "Timeline name", "Who Was There", "Where", "Category", "Link to Chapter", "Description"]));
+        foreach (var ev in timeline.ManualEvents.OrderBy(e => e.Order))
         {
-            sb.Append("## ").Append(chapter.Order).Append(". ").AppendLine(chapter.Title);
-            if (!string.IsNullOrWhiteSpace(chapter.Act))
-                sb.Append("_Act: ").Append(chapter.Act).AppendLine("_");
-            if (!string.IsNullOrWhiteSpace(chapter.Date))
-                sb.Append("_Date: ").Append(chapter.Date).AppendLine("_");
-
-            if (eventsByChapter.TryGetValue(chapter.Guid, out var chapterEvents))
-            {
-                foreach (var ev in chapterEvents)
-                    AppendEvent(sb, ev, categories);
-            }
-
-            var scenes = _projectService.GetScenesForChapter(chapter.Guid);
-            foreach (var scene in scenes)
-            {
-                sb.Append("- **").Append(scene.Title).Append("**");
-                if (!string.IsNullOrWhiteSpace(scene.Date))
-                    sb.Append(" — ").Append(scene.Date);
-                if (!string.IsNullOrWhiteSpace(scene.Synopsis))
-                    sb.Append(" — ").Append(scene.Synopsis.Replace('\n', ' '));
-                sb.AppendLine();
-            }
-            sb.AppendLine();
+            var names = ev.TimelineIds is { Count: > 0 }
+                ? Names(ev.TimelineIds.Select(id => tracks.GetValueOrDefault(id, id)))
+                : Names([firstTrack]);
+            sb.Append(Csv.Row([ev.Title, ev.Date, ev.EndDate, ev.DateLocked.ToString(), names,
+                Names(ev.Characters), Names(ev.Locations), categories.GetValueOrDefault(ev.CategoryId, ev.CategoryId),
+                chapters.GetValueOrDefault(ev.LinkedChapterGuid, ev.LinkedChapterGuid), ev.Description]));
         }
-
-        if (eventsByChapter.TryGetValue(string.Empty, out var unscheduled) && unscheduled.Count > 0)
-        {
-            sb.AppendLine("## Unscheduled events");
-            foreach (var ev in unscheduled)
-                AppendEvent(sb, ev, categories);
-            sb.AppendLine();
-        }
-
         await File.WriteAllTextAsync(outputPath, sb.ToString(), Encoding.UTF8);
-    }
-
-    private static void AppendEvent(StringBuilder sb, TimelineManualEvent ev, IReadOnlyDictionary<string, string> categories)
-    {
-        sb.Append("- ");
-        if (!string.IsNullOrWhiteSpace(ev.Date)) sb.Append('[').Append(ev.Date).Append("] ");
-        sb.Append(ev.Title);
-        if (!string.IsNullOrWhiteSpace(ev.CategoryId) && categories.TryGetValue(ev.CategoryId, out var cat))
-            sb.Append(" _(").Append(cat).Append(")_");
-        if (!string.IsNullOrWhiteSpace(ev.Description))
-            sb.Append(" — ").Append(ev.Description.Replace('\n', ' '));
-        sb.AppendLine();
     }
 }

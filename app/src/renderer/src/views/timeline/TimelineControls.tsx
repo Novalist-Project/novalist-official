@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { DesktopViewActions } from '../../shell/DesktopViewFrame'
+import { FilterBar } from '../../shell/FilterBar'
 
-import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, FileDown, Plus, ZoomIn, Milestone } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, ChevronLeft, ChevronRight, Plus, ZoomIn, Milestone } from 'lucide-react'
 import { rpc } from '../../rpc/client'
 
 import { useFilterStore } from '../../stores/filterStore'
@@ -73,11 +75,81 @@ export function TimelineFilters({ availableCharacters, characterFilter, t, avail
 }
 
 export function TimelineToolbar({ setPending, t, isPhone, toolbarOpen, setToolbarOpen, setData, structures, structureOpen, setStructureOpen, availableCharacters, characterFilter, availableLocations, locationFilter, readingOrder, setReadingOrder, laneBy, setLaneBy, sourceFilter, setSourceFilter, data, chooseTimeline, setRenamingTimeline, setRemovingTimeline, setAddingTimeline, setView, pan, scrollToDate, anchorDate }: { setPending: TimelineViewState['setPending']; t: TimelineViewState['t']; isPhone: TimelineViewState['isPhone']; toolbarOpen: TimelineViewState['toolbarOpen']; setToolbarOpen: TimelineViewState['setToolbarOpen']; setData: TimelineViewState['setData']; structures: TimelineViewState['structures']; structureOpen: TimelineViewState['structureOpen']; setStructureOpen: TimelineViewState['setStructureOpen']; availableCharacters: TimelineViewState['availableCharacters']; characterFilter: TimelineViewState['characterFilter']; availableLocations: TimelineViewState['availableLocations']; locationFilter: TimelineViewState['locationFilter']; readingOrder: TimelineViewState['readingOrder']; setReadingOrder: TimelineViewState['setReadingOrder']; laneBy: TimelineViewState['laneBy']; setLaneBy: TimelineViewState['setLaneBy']; sourceFilter: TimelineViewState['sourceFilter']; setSourceFilter: TimelineViewState['setSourceFilter']; data: TimelineViewState['data']; chooseTimeline: TimelineViewState['chooseTimeline']; setRenamingTimeline: TimelineViewState['setRenamingTimeline']; setRemovingTimeline: TimelineViewState['setRemovingTimeline']; setAddingTimeline: TimelineViewState['setAddingTimeline']; setView: TimelineViewState['setView']; pan: TimelineViewState['pan']; scrollToDate: TimelineViewState['scrollToDate']; anchorDate: TimelineViewState['anchorDate'] }): React.JSX.Element {
-  return (
+  const [outlineError, setOutlineError] = useState('')
+  const activeTrack = data.timelines.find((line) => line.id === data.activeTimelineId)
+  const timelineLabel = activeTrack
+    ? t('timeline.actions.selectedTimeline', { name: activeTrack.name })
+    : t('timeline.timelines')
+  const managementActions = <>
+    <div className="timeline-action-group" role="group" aria-label={t('timeline.actions.outline')}>
+      <span className="timeline-action-label">{t('timeline.actions.outline')}</span>
+      <div className="timeline-action-buttons">
+        <button
+          className="toolbar-button toolbar-action"
+          aria-label={t('timeline.importOutline')}
+          onClick={() => void (async () => {
+            let path: string | null = null
+            try {
+              setOutlineError('')
+              path = await window.novalist.pickFile(t('timeline.importOutline'), window.novalist.isMobile ? 'manuscript' : 'all', {
+                extensions: ['csv'],
+                filterName: 'CSV'
+              })
+              if (path) setData(await rpc.request<TimelineDto>('timeline/importOutline', [path]))
+            } catch (error) {
+              setOutlineError(`${t('timeline.importError')}: ${error instanceof Error ? error.message : String(error)}`)
+            } finally {
+              if (path) await window.novalist.releasePickedFile(path).catch(() => {})
+            }
+          })()}
+        >{t('timeline.actions.import')}</button>
+        <button
+          className="toolbar-button toolbar-action"
+          aria-label={t('timeline.exportOutline')}
+          onClick={() => void (async () => {
+            let output: string | null = null
+            try {
+              setOutlineError('')
+              output = await window.novalist.saveFile('outline.csv')
+              if (!output) return
+              const exported = await rpc.request<{ success: boolean }>('export/timelineOutline', [output])
+              if (!exported.success) throw new Error(t('export.exportFailed'))
+              if (window.novalist.isMobile) {
+                if (!window.novalist.shareExport) throw new Error('Export sharing is unavailable')
+                await window.novalist.shareExport(output)
+              }
+            } catch (error) {
+              setOutlineError(error instanceof Error ? error.message : String(error))
+            } finally {
+              if (output && window.novalist.releaseExport)
+                await window.novalist.releaseExport(output).catch(() => {})
+            }
+          })()}
+        >{t('timeline.actions.export')}</button>
+      </div>
+    </div>
+    <div className="timeline-action-group" role="group" aria-label={timelineLabel}>
+      <span className="timeline-action-label" title={timelineLabel}>{timelineLabel}</span>
+      <div className="timeline-action-buttons">
+        <button className="toolbar-button toolbar-action" aria-label={t('timeline.addTimeline')} onClick={() => setAddingTimeline(true)}>
+          {t('timeline.actions.add')}
+        </button>
+        <button className="toolbar-button toolbar-action" aria-label={t('timeline.removeTimeline')} disabled={!activeTrack || data.timelines.length < 2} onClick={() => setRemovingTimeline(true)}>
+          {t('timeline.actions.remove')}
+        </button>
+        <button className="toolbar-button toolbar-action" aria-label={t('timeline.actions.editTimeline')} disabled={!activeTrack} onClick={() => setRenamingTimeline(true)}>
+          {t('timeline.actions.edit')}
+        </button>
+      </div>
+    </div>
+  </>
+  const isMobile = window.novalist.isMobile
+  return <>
+    {!isMobile && <DesktopViewActions>{managementActions}</DesktopViewActions>}
+    <FilterBar />
     <div className="timeline-toolbar">
       <DesktopViewActions>
-        {' '}
-        <button className="dialog-button primary" onClick={() => setPending({ kind: 'create' })}>
+        <button className="dialog-button primary timeline-add-event" onClick={() => setPending({ kind: 'create' })}>
           <Plus size={14} strokeWidth={2} />
           {t('timeline.addEvent')}
         </button>
@@ -103,18 +175,7 @@ export function TimelineToolbar({ setPending, t, isPhone, toolbarOpen, setToolba
       )}
       {(!isPhone || toolbarOpen) && (
         <>
-          <button
-            className="toolbar-button toolbar-action"
-            onClick={() =>
-              void (async () => {
-                const output = await window.novalist.saveFile('outline.md')
-                if (output) await rpc.request('export/timelineOutline', [output])
-              })()
-            }
-          >
-            <FileDown size={14} strokeWidth={2} />
-            {t('timeline.exportOutline')}
-          </button>
+          {isMobile && managementActions}
           <select
             className="dialog-input findreplace-scope"
             value=""
@@ -139,14 +200,11 @@ export function TimelineToolbar({ setPending, t, isPhone, toolbarOpen, setToolba
             <Milestone size={14} strokeWidth={2} />
             {t('structure.title')}
           </button>
-          <div className="toolbar-spacer" />
         <TimelineFilters availableCharacters={availableCharacters} characterFilter={characterFilter} t={t} availableLocations={availableLocations} locationFilter={locationFilter} readingOrder={readingOrder} setReadingOrder={setReadingOrder} laneBy={laneBy} setLaneBy={setLaneBy} sourceFilter={sourceFilter} setSourceFilter={setSourceFilter} />
 
-          {/* Only worth showing once there is more than one. A lone select
-          with a single option is a control that does nothing. */}
-          {(data.timelines.length > 1 || data.activeTimelineId !== '') && (
+          {data.timelines.length > 0 && (
             <select
-              className="dialog-input findreplace-scope"
+              className="dialog-input findreplace-scope timeline-track-select"
               value={data.activeTimelineId}
               aria-label={t('timeline.timelines')}
               onChange={(e) => void chooseTimeline(e.target.value)}
@@ -157,27 +215,7 @@ export function TimelineToolbar({ setPending, t, isPhone, toolbarOpen, setToolba
                   {line.name}
                 </option>
               ))}
-              <option value="__add">{t('timeline.addTimeline')}</option>
             </select>
-          )}
-          {data.activeTimelineId !== '' && data.timelines[0]?.id !== data.activeTimelineId && (
-            <>
-              <button className="toolbar-button" onClick={() => setRenamingTimeline(true)}>
-                {t('explorer.contextRename')}
-              </button>
-              <button className="toolbar-button" onClick={() => setRemovingTimeline(true)}>
-                {t('explorer.contextDelete')}
-              </button>
-            </>
-          )}
-          {data.timelines.length === 1 && data.activeTimelineId === '' && (
-            <button
-              className="toolbar-button toolbar-action"
-              onClick={() => setAddingTimeline(true)}
-            >
-              <Plus size={14} strokeWidth={2} />
-              {t('timeline.addTimeline')}
-            </button>
           )}
           <button
             className="toolbar-button toolbar-action"
@@ -211,7 +249,8 @@ export function TimelineToolbar({ setPending, t, isPhone, toolbarOpen, setToolba
         </>
       )}
     </div>
-  )
+    {outlineError && <p className="timeline-outline-error" role="alert">{outlineError}</p>}
+  </>
 }
 
 function TimelineDateNavigation({ t, pan, scrollToDate, anchorDate }: { t: TimelineToolbarState['t']; pan: TimelineToolbarState['pan']; scrollToDate: TimelineToolbarState['scrollToDate']; anchorDate: TimelineToolbarState['anchorDate'] }): React.JSX.Element {
