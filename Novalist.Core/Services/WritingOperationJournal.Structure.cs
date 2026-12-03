@@ -18,7 +18,10 @@ public sealed partial class WritingOperationJournal
         await DeleteStructureAsync(operationId, requestedBy, requireOwner);
     }
 
-    public async Task ReleaseAbandonedStructuresAsync(WritingHistoryOwner desktop, bool windowClosed = false)
+    public Task ReleaseAbandonedStructuresAsync(WritingHistoryOwner desktop, bool windowClosed = false)
+        => ReleaseAbandonedStructuresAsync(desktop, windowClosed, ReadProcessStartTicks);
+
+    internal async Task ReleaseAbandonedStructuresAsync(WritingHistoryOwner desktop, bool windowClosed, Func<int, long> readProcessStartTicks)
     {
         var directory = CheckedPath(Path.Combine(_directory, "structure-owners"));
         if (!await _files.DirectoryExistsAsync(directory)) return;
@@ -27,7 +30,7 @@ public sealed partial class WritingOperationJournal
             if (Path.GetDirectoryName(path) != directory || !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) continue;
             var owner = await ReadStructureOwnerAsync(path);
             if (owner is null || owner.Profile != desktop.Profile) continue;
-            if ((windowClosed && owner == desktop) || ProcessHasEnded(owner))
+            if ((windowClosed && owner == desktop) || ProcessHasEnded(owner, readProcessStartTicks))
                 await ReleaseStructureAsync(Path.GetFileNameWithoutExtension(path), owner, requireOwner: true);
         }
     }
@@ -55,13 +58,18 @@ public sealed partial class WritingOperationJournal
         await _files.WriteTextAsync(CheckedPath(Path.Combine(directory, operation.OperationId + ".json")), JsonSerializer.Serialize(owner));
     }
 
-    private static bool ProcessHasEnded(WritingHistoryOwner owner)
+    private static long ReadProcessStartTicks(int processId)
+    {
+        using var process = Process.GetProcessById(processId);
+        return process.StartTime.ToUniversalTime().Ticks;
+    }
+
+    private static bool ProcessHasEnded(WritingHistoryOwner owner, Func<int, long> readProcessStartTicks)
     {
         if (owner.ProcessId <= 0 || owner.StartedUtcTicks <= 0) return false;
         try
         {
-            using var process = Process.GetProcessById(owner.ProcessId);
-            return process.StartTime.ToUniversalTime().Ticks != owner.StartedUtcTicks;
+            return readProcessStartTicks(owner.ProcessId) != owner.StartedUtcTicks;
         }
         catch (ArgumentException) { return true; } // The OS no longer has this PID.
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or NotSupportedException)

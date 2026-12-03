@@ -86,6 +86,11 @@ public sealed class WritingStructureRpcTests
         Assert.False(Retained("dead"));
         Assert.False(File.Exists(Path.Combine(root, ".novalist", "writing-operations", "structure-owners", interrupted)));
         Assert.True(Retained("closed"));
+        var pending = Path.Combine(root, ".novalist", "writing-operations", "pending.json");
+        await File.WriteAllTextAsync(pending, "{}");
+        await workspace.ReleaseClosedWritingWindowAsync("1");
+        Assert.True(Retained("closed"));
+        File.Delete(pending);
         await workspace.ReleaseClosedWritingWindowAsync("1");
         Assert.False(Retained("closed"));
         Assert.True(Retained("other"));

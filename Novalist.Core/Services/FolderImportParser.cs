@@ -231,7 +231,8 @@ internal sealed partial class FolderImportParser(FolderImportSchema schema)
 
     private readonly Dictionary<string, JsonObject> _documentSchemas = new(StringComparer.Ordinal);
 
-    private (JsonObject Document, ImportDefinition Definition)? ReadValidDocument(string text, string? target = null)
+    private (JsonObject Document, JsonObject Data, string Title, ImportDefinition Definition)? ReadValidDocument(
+        string text, string? target = null)
     {
         try
         {
@@ -241,10 +242,13 @@ internal sealed partial class FolderImportParser(FolderImportSchema schema)
             }) is not JsonObject document) return null;
             if (document["target"] is not JsonValue value || !value.TryGetValue<string>(out var declared)
                 || target != null && target != declared || !schema.Targets.Contains(declared, StringComparer.Ordinal)) return null;
+            var titleKey = declared is "scene" or "research" ? "title" : "name";
+            if (document["data"] is not JsonObject data || data[titleKey] is not JsonValue title
+                || !title.TryGetValue<string>(out var titleText)) return null;
             var definition = schema.Definition(declared);
             if (!_documentSchemas.TryGetValue(declared, out var documentSchema))
                 _documentSchemas[declared] = documentSchema = schema.DocumentSchema(definition);
-            return FolderImportSchema.Accepts(documentSchema, document) ? (document, definition) : null;
+            return FolderImportSchema.Accepts(documentSchema, document) ? (document, data, titleText, definition) : null;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or ArgumentException)
         {
@@ -257,18 +261,15 @@ internal sealed partial class FolderImportParser(FolderImportSchema schema)
 
     private ParsedFolderImport ParseJson(string text, string target)
     {
-        var (document, definition) = ReadValidDocument(text, target) ?? throw new FormatException("The JSON does not match this target's import schema.");
-        if (document["data"] is not JsonObject data
-            || data[target is "scene" or "research" ? "title" : "name"] is not JsonValue title
-            || !title.TryGetValue<string>(out var titleText))
-            throw new FormatException("The JSON does not match this target's import schema.");
+        var (document, data, title, definition) = ReadValidDocument(text, target)
+            ?? throw new FormatException("The JSON does not match this target's import schema.");
         var raw = new List<RawField>();
         Collect(new JsonObject(data.Where(pair => pair.Key != "images").Select(pair => KeyValuePair.Create(pair.Key, pair.Value?.DeepClone()))), raw);
         var values = Bind(raw, definition, explicitKeys: true);
         return new ParsedFolderImport
         {
             Definition = definition,
-            Title = titleText,
+            Title = title,
             Content = document["content"]?.GetValue<string>() ?? string.Empty,
             Source = text,
             IsJson = true,

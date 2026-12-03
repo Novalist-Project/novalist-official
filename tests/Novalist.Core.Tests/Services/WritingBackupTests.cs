@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NSubstitute;
@@ -29,6 +31,49 @@ public sealed class WritingBackupTests : IDisposable
     }
 
     public void Dispose() => _temp.Dispose();
+
+    [Fact]
+    public async Task CancellingWhileAnotherWriterHoldsTheLockFileAllowsTheNextSave()
+    {
+        var root = Path.Combine(new DirectoryInfo(_temp.Path).Root.FullName, "novalist-lock-test-" + Guid.NewGuid().ToString("N"));
+        var identity = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? root.ToUpperInvariant() : root;
+        var name = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity))) + ".lock";
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Novalist", "WritingLocks");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, name);
+        try
+        {
+            Task<IDisposable> retry;
+            using (File.OpenHandle(path, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            {
+                using var cancellation = new CancellationTokenSource();
+                var waiting = WritingJournalGate.EnterAsync(root, _files, cancellation.Token);
+                Assert.False(waiting.IsCompleted);
+                cancellation.Cancel();
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TestWait.Deadline));
+                retry = WritingJournalGate.EnterAsync(root, _files);
+                Assert.False(retry.IsCompleted);
+            }
+            using var next = await retry.WaitAsync(TestWait.Deadline);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public async Task CoordinatedBackupRejectsALinkedProjectBeforeClaimingStorage()
+    {
+        Directory.CreateDirectory(_root);
+        var alias = _temp.Combine("project-link");
+        Directory.CreateSymbolicLink(alias, _root);
+        try
+        {
+            var backups = _temp.Combine("backups");
+            var storage = new BackupStorage(new CoordinatedFileService(new RecordingFileCoordinator()));
+            await Assert.ThrowsAsync<IOException>(() => storage.ResolveAsync(alias, backups));
+            Assert.False(Directory.Exists(backups));
+        }
+        finally { Directory.Delete(alias); }
+    }
 
     [Fact]
     public async Task GateSerializesLinkedPathsAndAllowsIndependentProjects()

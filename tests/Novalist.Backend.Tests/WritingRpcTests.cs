@@ -9,6 +9,38 @@ namespace Novalist.Backend.Tests;
 
 public sealed class WritingRpcTests
 {
+    [Theory]
+    [InlineData(-1, "document", 0)]
+    [InlineData(0, "structure", -1)]
+    [InlineData(0, "unknown", 0)]
+    public async Task InvalidStreamCannotCreateAReservation(int window, string kind, int stream)
+    {
+        using var directory = new TempDir();
+        using var workspace = new Workspace(directory.Path);
+        var rpc = new WritingRpc(workspace);
+        await Assert.ThrowsAsync<InvalidDataException>(() => rpc.ReserveTransactionIdsAsync(window, kind, stream));
+        Assert.False(Directory.Exists(Path.Combine(directory.Path, "writing-streams")));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{"Owner":"00000000-0000-0000-0000-000000000000","First":1,"Last":65536}""")]
+    [InlineData("""{"Owner":"11111111-1111-1111-1111-111111111111","First":0,"Last":65536}""")]
+    [InlineData("""{"Owner":"11111111-1111-1111-1111-111111111111","First":2,"Last":1}""")]
+    [InlineData("""{"Owner":"11111111-1111-1111-1111-111111111111","First":1,"Last":9007199254740991}""")]
+    public async Task InvalidOrExhaustedStoredRangeIsPreserved(string stored)
+    {
+        using var directory = new TempDir();
+        using var workspace = new Workspace(directory.Path);
+        var streams = Directory.CreateDirectory(Path.Combine(directory.Path, "writing-streams"));
+        var path = Path.Combine(streams.FullName, "0-document-0.json");
+        await File.WriteAllTextAsync(path, stored);
+
+        var rpc = new WritingRpc(workspace);
+        await Assert.ThrowsAsync<InvalidDataException>(() => rpc.ReserveTransactionIdsAsync(0, "document", 0));
+        Assert.Equal(stored, await File.ReadAllTextAsync(path));
+    }
+
     [Fact]
     public async Task ReopeningOwnerSlotsReservesDisjointSequencesWithoutInvalidatingOtherWindows()
     {
