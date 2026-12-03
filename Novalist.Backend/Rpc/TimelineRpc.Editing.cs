@@ -1,4 +1,6 @@
 using System.Globalization;
+using Microsoft.VisualBasic.FileIO;
+using System.Text.Json;
 using Novalist.Core.Models;
 using Novalist.Core.Services;
 using StreamJsonRpc;
@@ -140,29 +142,111 @@ public sealed partial class TimelineRpc
         return await Get();
     }
 
-    /// <summary>
-    /// Removes a timeline. The first one cannot go: it is where everything
-    /// unassigned lives, and without it those events would have no home.
-    ///
-    /// Events are not deleted with it - one that named only this timeline falls
-    /// back to the first rather than being thrown away with the container.
-    /// </summary>
     [JsonRpcMethod("timeline/deleteTimeline")]
-    public async Task<TimelineDto> DeleteTimelineAsync(string timelineId)
+    public async Task<TimelineDto> DeleteTimelineAsync(string timelineId, string disposition, string? targetTimelineId = null)
     {
         var timeline = _workspace.Projects.ProjectSettings.Timeline;
-        if (timeline.Timelines.Count < 2 || timeline.Timelines[0].Id == timelineId)
+        if (timeline.Timelines.Count < 2 || !timeline.Timelines.Any(t => t.Id == timelineId))
             return await Get();
+        if (disposition != "move" && disposition != "delete" && disposition != "orphan")
+            throw new ArgumentException("Choose what to do with the timeline's events.");
 
-        timeline.Timelines.RemoveAll(l => l.Id == timelineId);
-        foreach (var manual in timeline.ManualEvents)
+        TimelineTrack? target = null;
+        if (disposition == "move")
+            target = timeline.Timelines.FirstOrDefault(t => t.Id == targetTimelineId && t.Id != timelineId)
+                ?? throw new ArgumentException("Choose another timeline.");
+        else if (disposition == "orphan")
         {
-            if (manual.TimelineIds == null) continue;
-            manual.TimelineIds.RemoveAll(x => string.Equals(x, timelineId, StringComparison.Ordinal));
-            if (manual.TimelineIds.Count == 0) manual.TimelineIds = null;
+            target = new TimelineTrack { Id = $"tl-{Guid.NewGuid().ToString("N")[..8]}", Name = "Orphaned" };
+            timeline.Timelines.Add(target);
         }
-        if (timeline.ActiveTimelineId == timelineId) timeline.ActiveTimelineId = string.Empty;
 
+        var affected = timeline.ManualEvents.Where(e => OnTimeline(e, timeline, timelineId)).ToList();
+        if (disposition == "delete")
+        {
+            var removed = affected.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+            timeline.ManualEvents.RemoveAll(e => removed.Contains(e.Id));
+            foreach (var ev in timeline.ManualEvents.Where(e => e.DependsOnEventId != null && removed.Contains(e.DependsOnEventId)))
+                ev.DependsOnEventId = null;
+        }
+        else
+        {
+            foreach (var ev in affected)
+            {
+                ev.TimelineIds ??= [];
+                ev.TimelineIds.RemoveAll(id => id == timelineId);
+                if (!ev.TimelineIds.Contains(target!.Id)) ev.TimelineIds.Add(target.Id);
+            }
+        }
+        timeline.Timelines.RemoveAll(t => t.Id == timelineId);
+        if (timeline.ActiveTimelineId == timelineId) timeline.ActiveTimelineId = string.Empty;
+        await _workspace.Projects.SaveProjectSettingsAsync();
+        return await Get();
+    }
+
+    [JsonRpcMethod("timeline/importOutline")]
+    public async Task<TimelineDto> ImportTimelineOutlineAsync(string path)
+    {
+        using var parser = new TextFieldParser(path) { TextFieldType = FieldType.Delimited, HasFieldsEnclosedInQuotes = true, TrimWhiteSpace = false };
+        parser.SetDelimiters(",");
+        string[] required = ["Name", "Date", "Ends", "Pin this date", "Timeline name", "Who Was There", "Where", "Category", "Link to Chapter", "Description"];
+        var header = parser.ReadFields() ?? throw new ArgumentException("The CSV file is empty.");
+        var indices = header.Select((name, index) => (Name: name.Trim(), Index: index))
+            .ToLookup(column => column.Name, column => column.Index, StringComparer.OrdinalIgnoreCase);
+        if (required.Any(name => indices[name].Count() != 1))
+            throw new ArgumentException("The CSV must contain each required outline column exactly once.");
+        var columns = required.Select(name => indices[name].Single()).ToArray();
+
+        var timeline = _workspace.Projects.ProjectSettings.Timeline;
+        var chapters = _workspace.Projects.GetChaptersOrdered().ToList();
+        static string[] Names(string value) => value.TrimStart().StartsWith('[')
+            ? JsonSerializer.Deserialize<string[]>(value) ?? []
+            : value.Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var rows = new List<(string[] Fields, bool Locked, string Chapter)>();
+        while (!parser.EndOfData)
+        {
+            var fields = parser.ReadFields() ?? [];
+            if (columns.Any(i => i >= fields.Length)) throw new ArgumentException("An outline row has too few columns.");
+            var row = columns.Select(i => fields[i]).ToArray();
+            _ = Names(row[4]);
+            _ = Names(row[5]);
+            _ = Names(row[6]);
+            if (string.IsNullOrWhiteSpace(row[0])) throw new ArgumentException("Every outline event needs a name.");
+            if (!string.IsNullOrWhiteSpace(row[3]) && !bool.TryParse(row[3], out _))
+                throw new ArgumentException("Pin this date must be True or False.");
+            var matches = string.IsNullOrWhiteSpace(row[8]) ? [] : chapters.Where(c =>
+                string.Equals(c.Title, row[8].Trim(), StringComparison.OrdinalIgnoreCase)
+                || string.Equals(c.Guid, row[8].Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+            if (!string.IsNullOrWhiteSpace(row[8]) && matches.Count != 1)
+                throw new ArgumentException($"Chapter '{row[8]}' was not found or is ambiguous.");
+            rows.Add((row, bool.TryParse(row[3], out var locked) && locked, matches.FirstOrDefault()?.Guid ?? ""));
+        }
+
+        foreach (var (row, locked, chapter) in rows)
+        {
+            var ids = new List<string>();
+            foreach (var name in Names(row[4]))
+            {
+                var track = timeline.Timelines.FirstOrDefault(t => string.Equals(t.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (track == null)
+                {
+                    track = new TimelineTrack { Id = $"tl-{Guid.NewGuid().ToString("N")[..8]}", Name = name };
+                    timeline.Timelines.Add(track);
+                }
+                if (!ids.Contains(track.Id)) ids.Add(track.Id);
+            }
+            var category = timeline.Categories.FirstOrDefault(c => string.Equals(c.Name, row[7].Trim(), StringComparison.OrdinalIgnoreCase) || c.Id == row[7].Trim());
+            if (category == null && !string.IsNullOrWhiteSpace(row[7]))
+            {
+                category = new TimelineCategory { Id = $"cat-{Guid.NewGuid().ToString("N")[..8]}", Name = row[7].Trim(), Color = "#3498db" };
+                timeline.Categories.Add(category);
+            }
+            timeline.ManualEvents.Add(new TimelineManualEvent {
+                Id = $"evt-{Guid.NewGuid():N}", Title = row[0], Date = row[1], EndDate = row[2], DateLocked = locked,
+                TimelineIds = ids.Count > 0 ? ids : null, Characters = [.. Names(row[5])], Locations = [.. Names(row[6])],
+                CategoryId = category?.Id ?? "", LinkedChapterGuid = chapter, Description = row[9], Order = timeline.ManualEvents.Count
+            });
+        }
         await _workspace.Projects.SaveProjectSettingsAsync();
         return await Get();
     }

@@ -104,7 +104,7 @@ export function anchors(data: TimelineDto, selfId: string | null): { id: string;
 
 type TimelineReadyState = ReturnType<typeof useTimelineData> & { data: TimelineDto }
 
-function timelineMutations({ setData, setAddingTimeline }: TimelineReadyState) {
+function timelineMutations({ setData }: TimelineReadyState) {
   const setView = async (viewMode: string, zoomLevel: string): Promise<void> => {
     await rpc.request('timeline/setView', [viewMode, zoomLevel])
     setData(await rpc.request<TimelineDto>('timeline/get'))
@@ -114,10 +114,6 @@ function timelineMutations({ setData, setAddingTimeline }: TimelineReadyState) {
   // three hundred years before chapter one sat between two scenes of a
   // Tuesday. Picking a timeline is what separates them.
   const chooseTimeline = async (value: string): Promise<void> => {
-    if (value === '__add') {
-      setAddingTimeline(true)
-      return
-    }
     setData(await rpc.request<TimelineDto>('timeline/setActiveTimeline', [value]))
   }
 

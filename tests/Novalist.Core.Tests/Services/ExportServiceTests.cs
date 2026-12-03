@@ -1,5 +1,7 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Json;
+using Microsoft.VisualBasic.FileIO;
 using NSubstitute;
 using Novalist.Core.Models;
 using Novalist.Core.Services;
@@ -519,36 +521,86 @@ public class ExportServiceTests : IDisposable
     // ── Timeline outline ──
 
     [Fact]
-    public async Task Timeline_OutlineWithEventsScenesAndUnscheduled()
+    public async Task Timeline_OutlineExportsQuotedFieldsAndReadableNames()
     {
-        var ch = new ChapterData { Title = "Ch", Order = 1, Act = "I", Date = "2024" };
+        var ch = new ChapterData { Title = "Chapter, One" };
         _project.GetChaptersOrdered().Returns(new List<ChapterData> { ch });
-        _project.GetScenesForChapter(ch.Guid).Returns(new List<SceneData>
-        {
-            new() { Title = "Scene", Order = 1, Date = "2024-01-02", Synopsis = "Synopsis line" }
-        });
         var settings = new ProjectSettings();
-        settings.Timeline.Categories.Clear();
         settings.Timeline.Categories.Add(new TimelineCategory { Id = "cat1", Name = "Plot" });
         settings.Timeline.ManualEvents.Add(new TimelineManualEvent
-        { Title = "Linked event", Date = "2024-01-01", CategoryId = "cat1", LinkedChapterGuid = ch.Guid, Order = 1 });
-        settings.Timeline.ManualEvents.Add(new TimelineManualEvent
-        { Title = "Floating event", Description = "desc", Order = 1 });
+        {
+            Title = "A \"great\", event", Date = "2024-01-01", EndDate = "2024-01-02",
+            DateLocked = true, CategoryId = "cat1", LinkedChapterGuid = ch.Guid,
+            Characters = ["Alice", "Bob"], Locations = ["Harbour"],
+            Description = "First line\nSecond, line"
+        });
         _project.ProjectSettings.Returns(settings);
 
-        var sut = Build();
-        await sut.ExportTimelineOutlineAsync(Out(".md"));
-        var md = await File.ReadAllTextAsync(Out(".md"));
+        await Build().ExportTimelineOutlineAsync(Out(".csv"));
+        var csv = await File.ReadAllTextAsync(Out(".csv"));
 
-        Assert.Contains("# Story Outline", md);
-        Assert.Contains("## 1. Ch", md);
-        Assert.Contains("_Act: I_", md);
-        Assert.Contains("Linked event", md);
-        Assert.Contains("_(Plot)_", md);
-        Assert.Contains("**Scene**", md);
-        Assert.Contains("Synopsis line", md);
-        Assert.Contains("## Unscheduled events", md);
-        Assert.Contains("Floating event", md);
+        Assert.StartsWith("Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description", csv);
+        Assert.Contains("\"A \"\"great\"\", event\"", csv);
+        Assert.Contains("2024-01-01,2024-01-02,True", csv);
+        Assert.Contains("Alice; Bob,Harbour,Plot,\"Chapter, One\",\"First line\nSecond, line\"", csv);
+    }
+
+    [Fact]
+    public async Task Timeline_OutlinePreservesAmbiguousChaptersAndNamesContainingSeparators()
+    {
+        var first = new ChapterData { Title = "Chapter" };
+        var second = new ChapterData { Title = "chapter" };
+        _project.GetChaptersOrdered().Returns(new List<ChapterData> { first, second });
+        var settings = new ProjectSettings();
+        settings.Timeline.Timelines.Add(new TimelineTrack { Id = "back", Name = "Back; story" });
+        settings.Timeline.ManualEvents.Add(new TimelineManualEvent
+        {
+            Title = "Later", Order = 2, LinkedChapterGuid = "missing-chapter",
+            CategoryId = "missing-category", TimelineIds = ["back", "missing-track"],
+            Characters = ["Alice; Bob", "[Mira]"], Locations = ["[Vault]"]
+        });
+        settings.Timeline.ManualEvents.Add(new TimelineManualEvent
+        {
+            Title = "First", Order = 1, LinkedChapterGuid = first.Guid
+        });
+        _project.ProjectSettings.Returns(settings);
+
+        await Build().ExportTimelineOutlineAsync(Out(".csv"));
+
+        using var parser = new TextFieldParser(Out(".csv")) { TextFieldType = FieldType.Delimited };
+        parser.SetDelimiters(",");
+        parser.ReadFields();
+        var early = parser.ReadFields()!;
+        var late = parser.ReadFields()!;
+        Assert.Equal("First", early[0]);
+        Assert.Equal("Main", early[4]);
+        Assert.Equal(first.Guid, early[8]);
+        Assert.Equal("Later", late[0]);
+        Assert.Equal(["Back; story", "missing-track"], JsonSerializer.Deserialize<string[]>(late[4]));
+        Assert.Equal(["Alice; Bob", "[Mira]"], JsonSerializer.Deserialize<string[]>(late[5]));
+        Assert.Equal(["[Vault]"], JsonSerializer.Deserialize<string[]>(late[6]));
+        Assert.Equal("missing-category", late[7]);
+        Assert.Equal("missing-chapter", late[8]);
+        Assert.True(parser.EndOfData);
+    }
+
+    [Fact]
+    public async Task Timeline_OutlineWithNoTracksLeavesImplicitTimelineBlank()
+    {
+        _project.GetChaptersOrdered().Returns(new List<ChapterData>());
+        var settings = new ProjectSettings();
+        settings.Timeline.Timelines.Clear();
+        settings.Timeline.ManualEvents.Add(new TimelineManualEvent { Title = "Unassigned" });
+        _project.ProjectSettings.Returns(settings);
+
+        await Build().ExportTimelineOutlineAsync(Out(".csv"));
+
+        using var parser = new TextFieldParser(Out(".csv")) { TextFieldType = FieldType.Delimited };
+        parser.SetDelimiters(",");
+        parser.ReadFields();
+        var row = parser.ReadFields()!;
+        Assert.Equal("Unassigned", row[0]);
+        Assert.Equal("", row[4]);
     }
 
     // ── Inline parser edge cases (via Markdown) ──
