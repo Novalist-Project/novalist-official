@@ -388,7 +388,7 @@ public static partial class ManuscriptReader
         {
             if (buffer.Length == 0)
                 return;
-            paragraphs.Add(BuildFromRuns(ParseMarkdownInline(buffer.ToString()), 0));
+            paragraphs.Add(BuildFromRuns(ParseMarkdownInline(buffer.ToString()), 0, detectOrnament: false));
             buffer.Clear();
             pendingBreak = false;
         }
@@ -408,7 +408,7 @@ public static partial class ManuscriptReader
             {
                 FlushBuffer();
                 paragraphs.Add(BuildFromRuns(
-                    ParseMarkdownInline(heading.Groups[2].Value), heading.Groups[1].Value.Length));
+                    ParseMarkdownInline(heading.Groups[2].Value), heading.Groups[1].Value.Length, detectOrnament: false));
                 continue;
             }
 
@@ -455,7 +455,7 @@ public static partial class ManuscriptReader
         }
         if (pos < text.Length)
             runs.Add(new ImportedTextRun(text[pos..]));
-        return runs;
+        return runs.Select(run => run with { Text = System.Net.WebUtility.HtmlDecode(run.Text) }).ToList();
     }
 
     // ── Plain text ──
@@ -500,7 +500,8 @@ public static partial class ManuscriptReader
             : new ImportedParagraph { Text = trimmed, HeadingLevel = headingLevel };
     }
 
-    private static ImportedParagraph BuildFromRuns(List<ImportedTextRun> runs, int headingLevel)
+    private static ImportedParagraph BuildFromRuns(List<ImportedTextRun> runs, int headingLevel,
+        bool detectOrnament = true)
     {
         // Trim leading/trailing whitespace across run boundaries so paragraph
         // text and runs agree without stripping internal line breaks.
@@ -522,7 +523,7 @@ public static partial class ManuscriptReader
         }
 
         var full = string.Concat(trimmed.Select(r => r.Text));
-        return SceneBreakRegex().IsMatch(full)
+        return detectOrnament && SceneBreakRegex().IsMatch(full)
             ? new ImportedParagraph { IsSceneBreak = true }
             : new ImportedParagraph { Text = full, HeadingLevel = headingLevel, Runs = trimmed };
     }
@@ -533,7 +534,7 @@ public static partial class ManuscriptReader
         new()
         {
             Paragraphs = paragraphs
-                .Where(p => p.IsSceneBreak || p.Text.Length > 0)
+                .Where(p => p.IsSceneBreak || p.Text.Length > 0 || (format == "markdown" && p.HeadingLevel > 0))
                 .ToList(),
             Format = format
         };

@@ -247,7 +247,8 @@ public partial class ExportService
     /// quote, a list item or an indented verse block to belong to it.
     /// </remarks>
     private static string SegmentsToMarkdown(
-        List<InlineSegment> segments, List<string>? footnoteDefs, string lineBreak)
+        List<InlineSegment> segments, List<string>? footnoteDefs, string lineBreak,
+        Func<string, string>? escape = null)
     {
         var sb = new StringBuilder();
         foreach (var seg in segments)
@@ -264,7 +265,8 @@ public partial class ExportService
                 sb.Append("[^").Append(footnoteDefs.Count).Append(']');
                 continue;
             }
-            var body = seg.Strike ? $"~~{seg.Text}~~" : seg.Text;
+            var body = escape?.Invoke(seg.Text) ?? seg.Text;
+            if (seg.Strike) body = $"~~{body}~~";
             if (seg.Bold && seg.Italic)
                 sb.Append($"***{body}***");
             else if (seg.Bold)

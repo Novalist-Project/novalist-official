@@ -49,13 +49,13 @@ export function ExportView(): React.JSX.Element {
 function ExportDetails({ model }: { model: ExportModel }): React.JSX.Element {
   const { t } = useTranslation()
   const {
-    isData, presetId, setPresets, setPresetId, setReviewOpen, isAudiobook, selected, title,
+    usesLayout, presetId, setPresets, setPresetId, setReviewOpen, isAudiobook, selected, title,
     exportDisabled, run, busy, result
   } = model
   return (
     <>
       {/* The pages around the story. Typed, so each is set its own way. */}
-      {!isData && (
+      {usesLayout && (
         <details className="export-matter">
           <summary>{t('matter.title')}</summary>
           <BookMatterPanel />
@@ -63,7 +63,7 @@ function ExportDetails({ model }: { model: ExportModel }): React.JSX.Element {
       )}
 
       {/* What a shop and a distributor need, beyond title and author. */}
-      {!isData && (
+      {usesLayout && (
         <details className="export-matter">
           <summary>{t('publishing.title')}</summary>
           <PublishingPanel />
@@ -76,7 +76,7 @@ function ExportDetails({ model }: { model: ExportModel }): React.JSX.Element {
 
       {/* Page geometry, separators and ebook CSS for whichever layout is
         picked above, rather than a second dropdown listing the same ones. */}
-      {!isData && (
+      {usesLayout && (
         <details className="export-matter">
           <summary>{t('layout.title')}</summary>
           <ExportLayoutPanel

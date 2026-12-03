@@ -13,7 +13,7 @@ const BUILTIN_PRESET_KEYS: Record<string, { name: string; description: string }>
 export function ExportFormatFields({ model }: { model: ExportModel }): React.JSX.Element {
   const { t } = useTranslation()
   const {
-    content, setContent, format, setFormat, extFormats, isData, presetId, setPresetId, presets,
+    content, setContent, format, setFormat, extFormats, usesLayout, presetId, setPresetId, presets,
     activePreset
   } = model
   return (
@@ -60,11 +60,12 @@ export function ExportFormatFields({ model }: { model: ExportModel }): React.JSX
               </option>
             ))}
         </select>
+        {format === 'WorldJson' && <p className="settings-hint">{t('export.worldJsonHint')}</p>}
       </div>
 
       {/* A layout is page geometry and typography; a metadata file has
         neither, so offering one would be a control that changes nothing. */}
-      {!isData && (
+      {usesLayout && (
         <div className="export-field">
           <label className="inspector-label" htmlFor="export-preset">
             {t('export.preset')}
@@ -100,13 +101,14 @@ export function ExportFormatFields({ model }: { model: ExportModel }): React.JSX
   )
 }
 
-export function ExportTitleFields({ model }: { model: ExportModel }): React.JSX.Element {
+export function ExportTitleFields({ model }: { model: ExportModel }): React.JSX.Element | null {
   const { t } = useTranslation()
   const {
     title, setTitle, author, setAuthor, isData, includeTitlePage, setIncludeTitlePage, format,
     extFormats, includeCover, setIncludeCover, forReaders, setForReaders, hasCover,
     coverAltText, setCoverAltText, saveCoverAltText
   } = model
+  if (format === 'EditableMarkdown') return null
   return (
     <>
       <div className="export-field">

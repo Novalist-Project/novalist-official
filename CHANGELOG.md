@@ -23,6 +23,7 @@ could encounter in a previously released version.
 
 ### Added
 
+- **Editable Markdown** — export the selected manuscript with chapter and scene names that Manuscript Import can read back.
 - **Timeline outlines** — import manual events from a CSV using the new Outline controls in the Timeline heading.
 - **Timeline management** — add or rename timelines from the heading. When removing a timeline, move its events to another timeline, delete them, or move them to a new **Orphaned** timeline.
 - **Manual dialogue indents** — press Tab before a line of dialogue or elsewhere in scene text to insert a tab at the cursor.
@@ -32,6 +33,7 @@ could encounter in a previously released version.
 
 ### Changed
 
+- The **Project metadata (JSON)** export now explains that it omits manuscript prose and points writers to project backups for a restorable copy.
 - **Export Outline** now saves manual timeline events as a CSV instead of a Markdown file.
 - **Font Family suggestions** — the font fields in Settings now suggest every font installed on your computer (including non-Latin-only scripts such as Arabic, CJK, Hebrew, Cyrillic, and Devanagari), with the bundled fonts first, so you can find and pick one without knowing its exact name. Type part of a name to narrow the list.
 - **Relationship targets** — a target written as a first name or as a comma-separated list now writes the matching row on every entry it names, exactly as the Relationships graph draws it. A name shared by two entries draws no line and writes nothing until it is spelled out in full.
@@ -40,6 +42,7 @@ could encounter in a previously released version.
 ### Fixed
 
 - Frequent saves could fill the project drive with old copies of the manuscript. Opening an affected project now reclaims that space, and new saves keep only the data needed for recovery, retry, and undo.
+- Opening Publish → Export directly now shows the book’s scene stage filter on the first visit.
 - A relationship added in the Codex could be lost when you left the entry: the other character got no matching row, the Relationships graph drew no line between them, and the inverse role was gone when you came back. Adding a relationship on the other character could then erase the link.
 - A chapter override relationship you were still typing when you left through the Go menu or a shortcut was not saved, and the target you typed in a relationship could disappear while Novalist was still suggesting the inverse role.
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.

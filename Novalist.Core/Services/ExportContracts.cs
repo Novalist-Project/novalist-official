@@ -57,7 +57,10 @@ public enum ExportFormat
     /// How the book divides between points of view. "How much of this is in
     /// Mira's head" could not be asked at all.
     /// </summary>
-    PovReport
+    PovReport,
+
+    /// <summary>Manuscript prose with chapter and scene headings for re-import.</summary>
+    EditableMarkdown
 }
 
 /// <summary>What an export would contain, reported before it is written.</summary>

@@ -145,6 +145,7 @@ English and German **dictation** writes directly at the editor caret. Built-in s
 ### Output
 
 - Export to **EPUB**, **DOCX**, **PDF**, **Markdown**, **Final Draft**, **LaTeX**, **Audiobook** (M4B/MP3/WAV), and the codex world bible as **Markdown** or a self-contained **PDF** with inlined images.
+- **Editable Markdown** preserves chapter and scene names when a manuscript is edited outside Novalist and imported again.
 - **Publishing metadata** — ISBN, publisher, series and position, description, subjects, rights and date, written into the EPUB the way retailers read it.
 - **Front and back matter** as typed book elements — half title, copyright, dedication, epigraph, foreword, prologue, epilogue, acknowledgments, about the author, also-by and custom pages, each laid out per kind rather than faked as a chapter. EPUB gets the correct `epub:type` per page; DOCX starts each on a new page.
 - **Layout presets** — Default, **Shunn Manuscript Format** (industry-standard submission format), Ebook Flow, and **Normseiten** (German standard pages: 60 characters per line, 30 lines per page, exact page count) set fonts, spacing, and margins, alongside any layout you author yourself.
