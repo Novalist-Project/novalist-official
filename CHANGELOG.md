@@ -39,6 +39,7 @@ could encounter in a previously released version.
 
 ### Fixed
 
+- Frequent saves could fill the project drive with old copies of the manuscript. Opening an affected project now reclaims that space, and new saves keep only the data needed for recovery, retry, and undo.
 - A relationship added in the Codex could be lost when you left the entry: the other character got no matching row, the Relationships graph drew no line between them, and the inverse role was gone when you came back. Adding a relationship on the other character could then erase the link.
 - A chapter override relationship you were still typing when you left through the Go menu or a shortcut was not saved, and the target you typed in a relationship could disappear while Novalist was still suggesting the inverse role.
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.
