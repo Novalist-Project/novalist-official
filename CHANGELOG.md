@@ -33,6 +33,7 @@ could encounter in a previously released version.
 
 ### Changed
 
+- Folder Import suggests a destination when a folder’s files all declare the same structured import target. You can override each suggestion.
 - The **Project metadata (JSON)** export now explains that it omits manuscript prose and points writers to project backups for a restorable copy.
 - **Export Outline** now saves manual timeline events as a CSV instead of a Markdown file.
 - **Font Family suggestions** — the font fields in Settings now suggest every font installed on your computer (including non-Latin-only scripts such as Arabic, CJK, Hebrew, Cyrillic, and Devanagari), with the bundled fonts first, so you can find and pick one without knowing its exact name. Type part of a name to narrow the list.
