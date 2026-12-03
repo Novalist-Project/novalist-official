@@ -4041,6 +4041,8 @@
     "showActive": "正文之内",
     "showAll": "全部",
     "showInactive": "正文之外",
+    "addFirstChapter": "添加第一章",
+    "copyLocalSceneLink": "复制本机场景链接",
     "sceneFilter": "显示哪些场景",
     "sortBy": "排序",
     "sort_order": "阅读顺序",

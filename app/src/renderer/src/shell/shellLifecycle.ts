@@ -13,6 +13,7 @@ import { runUpdateCheck } from './appUpdateActions'
 import type { AppUpdateState } from './appUpdateState'
 import { refreshExternalScenes } from '../stores/externalSceneRefresh'
 import type { DeepLink } from '../../../main/deeplink'
+import { followProjectLink } from './sceneLinks'
 import { useSteamInvitations } from '../collaboration/steamInvitations'
 import { useHostBridgeStore } from '../stores/hostBridgeStore'
 
@@ -70,10 +71,7 @@ export function useShellStartup(updates: AppUpdateState): void {
           await receiveSteamInvitation(waiting.steamInvite)
           return
         }
-        await useProjectStore.getState().openProject(waiting.project)
-        if (waiting.chapter && waiting.scene) {
-          await useProjectStore.getState().openScene(waiting.chapter, waiting.scene)
-        }
+        await followProjectLink(waiting)
       })
       .catch(() => {})
       .finally(() => window.novalist.updatesChecked())
@@ -119,12 +117,7 @@ export function useDeepLinks(updates: AppUpdateState): void {
       }
       if (installingRef.current || useProjectStore.getState().workspaceBusy || useProjectStore.getState().changingSceneStructure) return
       try {
-        await useProjectStore.getState().openProject(link.project)
-        // A scene id means nothing without the chapter that holds it, so the
-        // link carries both or neither.
-        if (link.chapter && link.scene) {
-          await useProjectStore.getState().openScene(link.chapter, link.scene)
-        }
+        await followProjectLink(link)
       } catch {
         // A link to a project that has moved should do nothing rather than
         // leave the app half-open on it.

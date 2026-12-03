@@ -4033,6 +4033,8 @@
     "showActive": "В книге",
     "showAll": "Всё",
     "showInactive": "Не в книге",
+    "addFirstChapter": "Добавить первую главу",
+    "copyLocalSceneLink": "Копировать локальную ссылку на сцену",
     "sceneFilter": "Какие сцены показывать",
     "sortBy": "Сортировка",
     "sort_order": "Порядок чтения",

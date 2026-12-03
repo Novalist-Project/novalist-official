@@ -24,6 +24,7 @@ could encounter in a previously released version.
 ### Added
 
 - **Editable Markdown** — export the selected manuscript with chapter and scene names that Manuscript Import can read back.
+- **Copy local scene link** — copy a link from the binder or command palette to reopen a scene on the same computer.
 - **Timeline outlines** — import manual events from a CSV using the new Outline controls in the Timeline heading.
 - **Timeline management** — add or rename timelines from the heading. When removing a timeline, move its events to another timeline, delete them, or move them to a new **Orphaned** timeline.
 - **Manual dialogue indents** — press Tab before a line of dialogue or elsewhere in scene text to insert a tab at the cursor.
@@ -44,6 +45,7 @@ could encounter in a previously released version.
 
 - Frequent saves could fill the project drive with old copies of the manuscript. Opening an affected project now reclaims that space, and new saves keep only the data needed for recovery, retry, and undo.
 - Opening Publish → Export directly now shows the book’s scene stage filter on the first visit.
+- An open project with no chapters now offers **Add first chapter** in the binder.
 - A relationship added in the Codex could be lost when you left the entry: the other character got no matching row, the Relationships graph drew no line between them, and the inverse role was gone when you came back. Adding a relationship on the other character could then erase the link.
 - A chapter override relationship you were still typing when you left through the Go menu or a shortcut was not saved, and the target you typed in a relationship could disappear while Novalist was still suggesting the inverse role.
 - With the Arabic interface, the AI Assistant answers in Arabic by default instead of English.

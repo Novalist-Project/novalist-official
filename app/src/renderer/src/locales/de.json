@@ -4007,6 +4007,8 @@
     "showActive": "Im Buch",
     "showAll": "Alles",
     "showInactive": "Nicht im Buch",
+    "addFirstChapter": "Erstes Kapitel hinzufügen",
+    "copyLocalSceneLink": "Lokalen Szenenlink kopieren",
     "sceneFilter": "Welche Szenen angezeigt werden",
     "sortBy": "Reihenfolge",
     "sort_order": "Lesereihenfolge",

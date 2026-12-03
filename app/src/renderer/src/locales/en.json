@@ -3999,6 +3999,8 @@
     "showActive": "In the book",
     "showAll": "Everything",
     "showInactive": "Out of the book",
+    "addFirstChapter": "Add first chapter",
+    "copyLocalSceneLink": "Copy local scene link",
     "sceneFilter": "Which scenes to show",
     "sortBy": "Order",
     "sort_order": "Reading order",
