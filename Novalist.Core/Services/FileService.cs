@@ -5,6 +5,7 @@ namespace Novalist.Core.Services;
 
 public class FileService : IFileService
 {
+    public bool UsesPhysicalPaths => true;
     /// <summary>
     /// One gate per file, so two operations on the same path queue instead of
     /// colliding.
@@ -29,6 +30,21 @@ public class FileService : IFileService
     private static SemaphoreSlim GateFor(string path)
         => Gates.GetOrAdd(Path.GetFullPath(path), _ => new SemaphoreSlim(1, 1));
 
+    internal static bool IsTransientFileError(Exception ex) =>
+        ex is (IOException and not (FileNotFoundException or DirectoryNotFoundException))
+            or UnauthorizedAccessException;
+
+    internal static Task<T> RunWithFileGateAsync<T>(string path, Func<Task<T>> work)
+        => WithFileAsync(path, work);
+
+    internal static void ClearReadOnly(string path)
+    {
+        if (!File.Exists(path)) return;
+        var attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReadOnly) != 0)
+            File.SetAttributes(path, attributes & ~FileAttributes.ReadOnly);
+    }
+
     private static async Task<T> WithFileAsync<T>(string path, Func<Task<T>> work)
     {
         var gate = GateFor(path);
@@ -41,8 +57,7 @@ public class FileService : IFileService
                 {
                     return await work();
                 }
-                catch (IOException ex) when (attempt < Attempts &&
-                    ex is not (FileNotFoundException or DirectoryNotFoundException))
+                catch (Exception ex) when (attempt < Attempts && IsTransientFileError(ex))
                 {
                     await Task.Delay(RetryDelayMs * attempt);
                 }

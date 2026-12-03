@@ -121,6 +121,25 @@ public class ExportServiceTests : IDisposable
         Assert.Contains(ExportServiceTestConstants.SceneBreak, md); // scene break between S1/S2
     }
 
+    [Fact]
+    public async Task EditableMarkdown_RoundTripsHeadingsAndLiteralPunctuationWithFinalTrackedText()
+    {
+        const string chapterTitle = "North & South\r\n#1";
+        var (chapter, scenes) = SetupChapter(chapterTitle,
+            ("", "<p>---</p><p><strong>*literal*</strong><br># &lt;~_\\&gt;</p>" +
+                 "<p><del data-nl-change=\"1\">old</del><ins data-nl-change=\"2\">new</ins></p>"),
+            ("Held back", "<p>Private.</p>"));
+        scenes[1].ExcludeFromExport = true;
+        var path = Out(".md");
+        await Build().ExportAsync(Opts(ExportFormat.EditableMarkdown, [chapter.Guid]), path);
+
+        var paragraphs = ManuscriptReader.Read(path).Paragraphs;
+        Assert.Equal([1, 2, 0, 0, 0], paragraphs.Select(p => p.HeadingLevel));
+        Assert.Equal([chapterTitle, "", "---", "*literal*\n# <~_\\>", "new"], paragraphs.Select(p => p.Text));
+        Assert.False(paragraphs[2].IsSceneBreak);
+        Assert.True(Assert.Single(paragraphs[3].Runs, run => run.Text == "*literal*").Bold);
+    }
+
     // ── Final Draft ──
 
     [Fact]

@@ -15,13 +15,13 @@ public sealed record FolderImportProgress(
 internal sealed record ImportScope(BookData Book, ProjectMetadata Project, ScenesManifest Scenes, string BookRoot);
 
 /// <summary>
-/// A folder import keeps only file paths during discovery and reads one body at
-/// a time. Folder rules inherit down the tree; callers advance bounded batches
-/// so the workspace queue and the interface stay available between requests.
+/// Discovery retains paths and folder suggestions. Callers advance bounded
+/// import batches so the workspace queue stays available between requests.
 /// </summary>
 // aislop-ignore-next-line complexity/function-too-long -- Primary-constructor class declaration; the scanner counts independent methods as one constructor body.
 public sealed partial class FolderImportService(IProjectService projects, IFileService files)
 {
+    private static readonly UTF8Encoding ImportJsonEncoding = new(encoderShouldEmitUTF8Identifier: true, throwOnInvalidBytes: true);
     private static readonly MarkdownPipeline MarkdownPipeline =
         new MarkdownPipelineBuilder().DisableHtml().UseEmphasisExtras().Build();
     private readonly EntityService _entities = new(projects);
@@ -31,7 +31,6 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
     private readonly Dictionary<string, int> _orders = [];
     private readonly Dictionary<string, string> _imagePaths = new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
     private HashSet<string> _existing = [];
-    private Dictionary<string, string> _rules = [];
     private string _root = string.Empty;
     private string? _bookRoot;
     private string? _draftRoot;
@@ -44,6 +43,7 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
     private int _processed, _imported, _skipped, _failed, _nextChapterOrder;
 
     public IReadOnlyList<ImportFolder> Folders { get; private set; } = [];
+    public IReadOnlyDictionary<string, string> SuggestedTargets { get; private set; } = new Dictionary<string, string>();
     public int Total => _paths.Count;
     public int Unsupported { get; private set; }
 
@@ -93,10 +93,37 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
         _paths.Sort(StringComparer.Ordinal);
         Folders = [.. counts.OrderBy(pair => pair.Key, StringComparer.Ordinal)
             .Select(pair => new ImportFolder(pair.Key, pair.Value.Files, pair.Value.Total))];
+        var parser = new FolderImportParser(new FolderImportSchema(projects.ActiveBook, _entities.GetCustomEntityTypes()));
+        var suggestions = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var group in _paths.GroupBy(Parent, StringComparer.Ordinal))
+            if (SuggestTarget(group, parser) is { } target) suggestions.Add(group.Key, target);
+        SuggestedTargets = suggestions;
+    }
+
+    private string? SuggestTarget(IEnumerable<string> paths, FolderImportParser parser)
+    {
+        if (paths.Any(path => !Path.GetExtension(path).Equals(".json", StringComparison.OrdinalIgnoreCase))) return null;
+        string? target = null;
+        try
+        {
+            foreach (var path in paths)
+            {
+                var next = parser.SuggestedTarget(File.ReadAllText(Path.Combine(_root, path), ImportJsonEncoding));
+                if (next == null || target != null && target != next) return null;
+                target = next;
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DecoderFallbackException)
+        {
+            // An unreadable or invalid file can still be assigned manually and reported during import.
+            return null;
+        }
+        return target;
     }
 
     public FolderImportProgress Configure(
-        string defaultTarget, Dictionary<string, string> overrides, string sectionTitle, string? tag = null)
+        string defaultTarget, Dictionary<string, string> overrides, string sectionTitle, string? tag = null,
+        Dictionary<string, string>? directTargets = null)
     {
         EnsureScope();
         if (_configuration != null) throw new InvalidOperationException("This import has already started.");
@@ -104,12 +131,14 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
         var targets = _entities.GetCustomEntityTypes().Select(type => type.TypeKey)
             .Concat(["skip", "scene", "research", "character", "location", "item", "lore"])
             .ToHashSet(StringComparer.Ordinal);
-        if (!targets.Contains(defaultTarget) || overrides.Any(pair =>
+        if (!targets.Contains(defaultTarget) || overrides.Concat(directTargets ?? []).Any(pair =>
                 !knownFolders.Contains(pair.Key) || !targets.Contains(pair.Value)))
             throw new ArgumentException("Choose valid folders and import targets.");
-        _rules = new Dictionary<string, string>(overrides, StringComparer.Ordinal) { [string.Empty] = defaultTarget };
+        var rules = new Dictionary<string, string>(overrides, StringComparer.Ordinal) { [string.Empty] = defaultTarget };
         _sectionTitle = sectionTitle;
-        _configuration = new ImportConfiguration([.. _paths.Select(path => ResolveTarget(Parent(path), _rules))],
+        var folderTargets = Folders.ToDictionary(folder => folder.Path,
+            folder => directTargets?.GetValueOrDefault(folder.Path) ?? ResolveTarget(folder.Path, rules), StringComparer.Ordinal);
+        _configuration = new ImportConfiguration([.. _paths.Select(path => folderTargets[Parent(path)])],
             new FolderImportParser(new FolderImportSchema(projects.ActiveBook, _entities.GetCustomEntityTypes())));
         _tag = (tag ?? string.Empty).Trim();
         PrepareWriting();
@@ -324,8 +353,9 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
                 FolderName = $"{_nextChapterOrder + 1:D2} - {safeTitle[..Math.Min(safeTitle.Length, 60)]} - {chapterId[..8]}"
             };
         }
-        var html = IsMarkdown(note.RelativePath) || document.IsJson ? Markdown.ToHtml(note.Body, MarkdownPipeline)
-            : "<p>" + WebUtility.HtmlEncode(note.Body).Replace("\r\n", "\n").Replace("\n", "<br>") + "</p>";
+        var html = IsMarkdown(note.RelativePath) || document.IsJson
+            ? Markdown.ToHtml(note.Body, MarkdownPipeline)
+            : PlainTextToHtml(note.Body);
         var scene = new SceneData
         {
             Id = id,
@@ -395,4 +425,13 @@ public sealed partial class FolderImportService(IProjectService projects, IFileS
     private static string Parent(string path) => path.Contains('/') ? path[..path.LastIndexOf('/')] : string.Empty;
     private static bool IsMarkdown(string path) => Path.GetExtension(path).Equals(".md", StringComparison.OrdinalIgnoreCase)
         || Path.GetExtension(path).Equals(".markdown", StringComparison.OrdinalIgnoreCase);
+
+    private static string PlainTextToHtml(string body)
+    {
+        var normalized = body.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n').Trim();
+        if (normalized.Length == 0) return "<p></p>";
+        var paragraphs = System.Text.RegularExpressions.Regex.Split(normalized, @"\n[ \t]*\n+");
+        return string.Concat(paragraphs
+            .Select(p => "<p>" + WebUtility.HtmlEncode(p).Replace("\n", "<br>", StringComparison.Ordinal) + "</p>"));
+    }
 }

@@ -1,6 +1,6 @@
 # Export
 
-The Export view turns your book into a file you can send to a beta reader, an editor, or a publisher. Eight formats are built in: EPUB, DOCX, PDF, Markdown, Final Draft, LaTeX, Codex Markdown, and Codex PDF.
+The Export view turns your book into a file you can send to a beta reader, an editor, or a publisher. It can also export an editable manuscript or project metadata.
 
 On desktop, the form and **Export summary** use the available workspace width, including when maximized. The summary shows the actual title, author, format, selected contents and computed counts. The generated file determines pagination and final layout.
 
@@ -14,7 +14,7 @@ On **iPhone**, open **Write** and tap **Export** above the chapter list. On **iP
 
 - **What to export** — **The manuscript** or **The codex (world bible)**. What comes out and what kind of file it comes out as are two different questions, so they are two drop-downs. The codex export writes your codex entries as a world bible, with images written to a folder beside a Markdown file or drawn into the document for a PDF.
 - **Format** — the file the export produces. Which formats are listed depends on what you are exporting:
-  - The manuscript: **EPUB (e-book)**, **DOCX (Word)**, **PDF**, **Markdown**, **Final Draft (.fdx)**, **LaTeX**, plus any formats contributed by installed [extensions](24-extensions.md).
+  - The manuscript: **EPUB (e-book)**, **DOCX (Word)**, **PDF**, **Markdown**, **Editable Markdown**, **Final Draft (.fdx)**, **LaTeX**, **Audiobook**, plus any formats contributed by installed [extensions](24-extensions.md).
   - The codex: **Markdown** or **PDF**.
 - **Preset** — the layout that sets fonts, spacing, and margins. The drop-down lists the built-in layouts, marked `(built-in)`, followed by every layout you have authored yourself (see [Export layouts](#export-layouts) below) — one list, so anything you can make is something you can pick. Built-in layouts are:
   - **Default** — Georgia 12pt, 1.5 line spacing; a readable PDF/EPUB.
@@ -198,8 +198,8 @@ To write and export a pitch document in the same layout, see [Exposé](32-expose
 
 ### Markdown
 
-- Single `.md` file. Chapter headings at H1, scenes at H2 (if titled).
-- Footnotes use **Markdown footnote syntax**: a `[^n]` reference where the anchor sits, with the definitions collected at the end of the file. Numbering runs across the whole document, since two scenes both starting at one would collide.
+- **Markdown** produces a publication copy with the selected title page, chapter layout, and scene separators. Footnotes use a `[^n]` reference in the text, with numbered definitions at the end of the file.
+- **Editable Markdown** produces a manuscript for editing and re-import. Each chapter starts with `# Chapter name` and each scene with `## Scene name`. Your chapter selection and stage filter apply. This format carries prose, inline emphasis, and line breaks. It omits images, footnotes, and publication layout. To bring the file back, use [Manuscript Import](38-manuscript-import.md).
 
 ### Final Draft
 
@@ -259,11 +259,11 @@ The layout, title page, front and back matter, publishing metadata and retailer 
 - Sections and relationships come through as rows too, so nothing is left behind.
 - The **codex entry picker** applies, the same as it does for JSON.
 
-### Everything (JSON archive) and Everything (browsable page)
+### Project metadata (JSON) and Everything (browsable page)
 
-The other data formats carry the manuscript and the Codex. These carry the rest of the project with them — **plot threads** with their steps and what is still open, **research** notes with their tags, **saved lists** with the rules that define them, **collections**, and the names of your **maps**. None of those had an export path of their own, so a project could be read out in pieces and never as a whole.
+Both formats include scene metadata, Codex entries, plot threads, research notes, saved lists, collections, and map names.
 
-- **JSON archive** — one document, indented and with accents intact, for a script or another tool.
+- **Project metadata (JSON)** writes one document for use in scripts and other tools. It omits manuscript prose. To save a copy of the project you can restore, use a project backup.
 - **Browsable page** — the same thing as one HTML file with a contents bar at the top. One file rather than a folder of them, so it opens by double-clicking, survives being emailed, and cannot arrive with its stylesheet missing. Nothing is fetched from anywhere.
 
 An empty section is printed with a count of zero rather than left out. "No research" and "research was not exported" are different things, and a gap cannot tell you which.

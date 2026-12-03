@@ -698,14 +698,16 @@ public sealed class TimelineRpcTests : IDisposable
             e => e.Title == "The founding");
     }
 
-    [Fact]
-    public async Task TimelineCsvRoundTripsQuotedFields()
+    [Theory]
+    [InlineData("First line\nSecond, line")]
+    [InlineData("First line\r\nSecond, line")]
+    public async Task TimelineCsvRoundTripsQuotedFields(string description)
     {
         var chapter = await _workspace.Projects.CreateChapterAsync("Chapter, One");
         var view = await _rpc.AddTimelineAsync("Backstory");
         var backstory = view.Timelines[1].Id;
         await _rpc.SaveEventAsync(null, "A \"great\", event", "2000-01-01",
-            "First line\nSecond, line", "plot", chapter.Guid,
+            description, "plot", chapter.Guid,
             characters: ["Alice", "Bob"], locations: ["Harbour"], endDate: "2000-01-02",
             timelineIds: [backstory], dateLocked: true);
         var path = Path.Combine(_root, "outline.csv");
@@ -716,7 +718,7 @@ public sealed class TimelineRpcTests : IDisposable
 
         var imported = Assert.Single(_workspace.Projects.ProjectSettings.Timeline.ManualEvents);
         Assert.Equal("A \"great\", event", imported.Title);
-        Assert.Equal($"First line{Environment.NewLine}Second, line", imported.Description);
+        Assert.Equal(description, imported.Description);
         Assert.Equal("2000-01-01", imported.Date);
         Assert.Equal("2000-01-02", imported.EndDate);
         Assert.True(imported.DateLocked);

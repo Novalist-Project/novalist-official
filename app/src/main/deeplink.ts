@@ -14,6 +14,8 @@
 export interface ProjectDeepLink {
   /** The project folder to open. Always present on a valid link. */
   project: string
+  book?: string
+  draft?: string
   /** Chapter to open, when the link points at a scene. */
   chapter?: string
   /** Scene to open. Meaningless without a chapter, and dropped without one. */
@@ -50,15 +52,18 @@ export function parseDeepLink(raw: string | undefined | null): DeepLink | null {
   // naming a verb this build does not have must not be guessed at.
   if (url.hostname !== 'open') return null
 
-  const project = url.searchParams.get('project')?.trim()
-  if (!project) return null
+  const project = url.searchParams.get('project')
+  if (!project?.trim()) return null
 
   const chapter = url.searchParams.get('chapter')?.trim() || undefined
   const scene = url.searchParams.get('scene')?.trim() || undefined
+  const book = url.searchParams.get('book')?.trim()
+  const draft = url.searchParams.get('draft')?.trim()
 
   // A scene id means nothing without the chapter that holds it, and opening the
   // project while silently ignoring half the link is the confusing outcome.
-  return { project, chapter, scene: chapter ? scene : undefined }
+  return { project, chapter, scene: chapter ? scene : undefined,
+    ...(book ? { book } : {}), ...(book && draft ? { draft } : {}) }
 }
 
 /**

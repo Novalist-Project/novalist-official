@@ -46,12 +46,20 @@ test('export separates what from how, and targets are reachable from Settings', 
     'DOCX (Word)',
     'PDF',
     'Markdown',
+    'Editable Markdown',
     'Final Draft (.fdx)',
     'LaTeX',
     // An edition of the book like any other, compiled from the same selection -
     // it simply takes hours and comes out as sound.
     'Audiobook'
   ])
+
+  await page.selectOption('#export-format', 'EditableMarkdown')
+  await expect(page.locator('#export-preset')).toHaveCount(0)
+  await expect(page.locator('#export-author')).toHaveCount(0)
+  await expect(page.locator('.export-preview')).toContainText('words')
+  await expect(page.locator('.export-preview')).not.toContainText('pages')
+  await page.selectOption('#export-format', 'Epub')
 
   await page.selectOption('#export-content', 'codex')
   expect(await page.locator('#export-format option').allTextContents()).toEqual(['Markdown', 'PDF'])

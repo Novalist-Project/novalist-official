@@ -13,7 +13,7 @@ export function ExportSummary({ model }: { model: ExportModel }): React.JSX.Elem
       <h2>{t('desktopRefresh.exportSummary')}</h2>
       <div className="export-title-preview">
         <h3>{title || projectName}</h3>
-        <p>{author}</p>
+        {format !== 'EditableMarkdown' && <p>{author}</p>}
         <small>
           {extFormats.find((f) => f.formatKey === format)?.displayName ??
             t(FORMATS.find((f) => f.format === format)?.labelKey ?? 'export.format')}
@@ -26,10 +26,10 @@ export function ExportSummary({ model }: { model: ExportModel }): React.JSX.Elem
             scenes: preview.scenes,
             words: preview.words.toLocaleString()
           })}{' '}
-          {t(preview.pagesAreExact ? 'export.previewPagesExact' : 'export.previewPages', {
+          {model.usesLayout && t(preview.pagesAreExact ? 'export.previewPagesExact' : 'export.previewPages', {
             pages: preview.pages
           })}
-          {preview.undescribedImages > 0 && (
+          {model.usesLayout && preview.undescribedImages > 0 && (
             <>
               {' '}
               <span className="export-warning">

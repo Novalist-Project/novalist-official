@@ -7,13 +7,17 @@ namespace Novalist.Backend.Rpc;
 
 public sealed partial class WritingRpc
 {
+    [JsonRpcMethod("writing/releaseStructure")]
+    public Task ReleaseStructureAsync(string projectPath, string transactionId)
+        => workspace.ReleaseWritingStructureAsync(projectPath, transactionId);
+
     [JsonRpcMethod("writing/structure")]
     public Task<StructureResult> StructureAsync(StructureRequest request)
         => RunStructureAsync(request.ExpectedEpoch, WritingOperationJournal.OperationId(request.TransactionId),
 #if NOVALIST_COLLABORATION
             () => workspace.ExecuteWritingStructureAsync(request));
 #else
-            () => new ManuscriptStructureService(workspace.Projects).ExecuteAsync(request));
+            () => workspace.ExecuteLocalWritingStructureAsync(request));
 #endif
 
     [JsonRpcMethod("writing/undoStructure")]
@@ -59,11 +63,22 @@ public sealed partial class WritingRpc
             return new("conflict", operationId, ErrorCode: "writing.structureConflict");
         }
 #endif
+        catch (InvalidOperationException error) when (IsValidationConflict(error))
+        {
+            return new("conflict", operationId, ErrorCode: error.Message);
+        }
         catch (Exception error) when (error is IOException or InvalidOperationException or InvalidDataException or UnauthorizedAccessException or JsonException or TimeoutException)
         {
             return new("retryable", operationId, ErrorCode: "writing.structureFailed");
         }
     }
+
+    private static bool IsValidationConflict(InvalidOperationException error)
+        => error.Message is "invalid-act-name" or "duplicate-act-name" or "act-not-found"
+            or "act-repair-required" or "invalid-act-destination" or "stale-act-preview"
+            or "ambiguous-act-metadata" or "Unknown destination chapter."
+            or "Unknown structure destination." or "Invalid structure selection."
+            || error.Message.StartsWith("conflicting-reference", StringComparison.Ordinal);
 }
 
 public sealed record StructureResult(string Status, string? OperationId = null, ProjectStateDto? State = null,

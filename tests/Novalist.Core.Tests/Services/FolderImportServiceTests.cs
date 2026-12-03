@@ -81,6 +81,25 @@ public sealed class FolderImportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Scan_InvalidUtf8WithholdsTheFolderSuggestionAndReportsTheFileOnImport()
+    {
+        await OpenAsync();
+        const string item = """{"novalistImport":1,"target":"item","data":{"name":"Key"}}""";
+        Write("Items/key.json", item);
+        Write("Other/key.json", item);
+        File.WriteAllBytes(Path.Combine(_source, "Items", "malformed.json"), [0xff]);
+
+        var service = Scan();
+        Assert.False(service.SuggestedTargets.ContainsKey("Items"));
+        Assert.Equal("item", service.SuggestedTargets["Other"]);
+        service.Configure("skip", new() { ["Items"] = "item" }, "Source");
+        var result = await FinishAsync(service);
+        Assert.Equal(1, result.Imported);
+        Assert.Equal(new FolderImportIssue("Items/malformed.json", "parse"), Assert.Single(result.Issues));
+        Assert.Equal("Key", Assert.Single(await new EntityService(_projects).LoadItemsAsync()).Name);
+    }
+
+    [Fact]
     public async Task ScanAndStart_RejectUnavailableFoldersProjectsAndInvalidRules()
     {
         var service = new FolderImportService(_projects, _files);
@@ -435,7 +454,7 @@ public sealed class FolderImportServiceTests : IDisposable
     public async Task MarkdownImages_AreCopiedFromSourceAncestorsAndSharedAcrossEntriesWithoutOverwritingAssets()
     {
         await OpenAsync();
-        var imageSource = Path.Combine(_dir.Path, "Images", "Characters", "portrait.png");
+        var imageSource = Path.Combine(_source, "Images", "Characters", "portrait.png");
         Directory.CreateDirectory(Path.GetDirectoryName(imageSource)!);
         File.WriteAllBytes(imageSource, [1, 2, 3, 4]);
         Write("Cast/one.md", "# One\n## Images\n- Portrait: ![[Images/Characters/portrait.png]]");

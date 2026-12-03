@@ -1,7 +1,11 @@
 import { useEffect, type RefObject } from 'react'
 import { useProjectStore } from '../stores/projectStore'
-import { useShellStore } from '../stores/shellStore'
+import { isProjectOpenInFlight } from '../stores/projectLibraryActions'
+import { bindProjectLoadedReader, useShellStore } from '../stores/shellStore'
 import { useUiScaleStore } from '../stores/uiScaleStore'
+import { peekProjectOpenView } from './paneWindowState'
+
+bindProjectLoadedReader(() => useProjectStore.getState().isLoaded)
 import { rpc } from '../rpc/client'
 import { hydrateWindow } from './bootstrap'
 import { hasSeenTour } from './FirstRunTour'
@@ -9,6 +13,7 @@ import { runUpdateCheck } from './appUpdateActions'
 import type { AppUpdateState } from './appUpdateState'
 import { refreshExternalScenes } from '../stores/externalSceneRefresh'
 import type { DeepLink } from '../../../main/deeplink'
+import { followProjectLink } from './sceneLinks'
 import { useSteamInvitations } from '../collaboration/steamInvitations'
 import { useHostBridgeStore } from '../stores/hostBridgeStore'
 
@@ -23,7 +28,10 @@ export function useRecentProjects(): void {
       // interaction priority and coalesce them into one background refresh.
       clearTimeout(refreshTimer)
       refreshTimer = setTimeout(() => {
-        void useProjectStore.getState().loadRecents().catch(() => {})
+        const project = useProjectStore.getState()
+        if (isProjectOpenInFlight() || project.workspaceBusy || project.closingProject
+          || project.workspaceTransitionToken || project.workspaceRecovering) return
+        void project.loadRecents().catch(() => {})
         void refreshExternalScenes().catch(() => {})
       }, 250)
     }
@@ -63,10 +71,7 @@ export function useShellStartup(updates: AppUpdateState): void {
           await receiveSteamInvitation(waiting.steamInvite)
           return
         }
-        await useProjectStore.getState().openProject(waiting.project)
-        if (waiting.chapter && waiting.scene) {
-          await useProjectStore.getState().openScene(waiting.chapter, waiting.scene)
-        }
+        await followProjectLink(waiting)
       })
       .catch(() => {})
       .finally(() => window.novalist.updatesChecked())
@@ -112,12 +117,7 @@ export function useDeepLinks(updates: AppUpdateState): void {
       }
       if (installingRef.current || useProjectStore.getState().workspaceBusy || useProjectStore.getState().changingSceneStructure) return
       try {
-        await useProjectStore.getState().openProject(link.project)
-        // A scene id means nothing without the chapter that holds it, so the
-        // link carries both or neither.
-        if (link.chapter && link.scene) {
-          await useProjectStore.getState().openScene(link.chapter, link.scene)
-        }
+        await followProjectLink(link)
       } catch {
         // A link to a project that has moved should do nothing rather than
         // leave the app half-open on it.
@@ -136,9 +136,12 @@ async function receiveSteamInvitation(connectString: string): Promise<void> {
 export function useProjectLanding(): void {
   const isLoaded = useProjectStore((s) => s.isLoaded)
 
-  // Opening a project lands on the dashboard, matching the Avalonia app.
+  // Opening a project lands on the dashboard (matching the Avalonia app),
+  // unless an explicit Bookshelf shortcut (World Bible / Series) asked for a view.
   useEffect(() => {
-    if (isLoaded) useShellStore.getState().setMainView('dashboard')
+    if (!isLoaded) return
+    const requested = peekProjectOpenView(useProjectStore.getState().projectPath)
+    useShellStore.getState().setMainView(requested ?? 'dashboard')
   }, [isLoaded])
 
   // The tour is offered once, and only with a project open: every stop switches

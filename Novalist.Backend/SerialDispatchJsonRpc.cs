@@ -77,6 +77,8 @@ internal sealed class SerialDispatchJsonRpc : JsonRpc
         "ui/progress/cancel",
         "system/ping",
         "system/shutdown",
+        // Discarding an editor's undo files uses the project journal gate and never mutates the manuscript.
+        "writing/releaseStructure",
         "collaboration/cancel",
         "collaboration/presence",
         "collaboration/participants",
@@ -145,9 +147,7 @@ internal sealed class SerialDispatchJsonRpc : JsonRpc
         // sentence they had just stopped typing.
         "grammar/",
         // Local model inference must not block scene saves or cancellation.
-        "dictation/",
-        // Estimating a render remains cancellable independently of the queue.
-        "audiobook/estimate"
+        "dictation/"
     ];
 
     private readonly SemaphoreSlim _gate;

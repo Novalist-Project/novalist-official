@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { evaluateWhenReady, waitForAppReady } from './appReady'
 import { parseDeepLink, deepLinkFromArgv } from '../src/main/deeplink'
+import { copiedText, dismissTour, enterWriting, launchApp, seedBook } from './harness'
 
 /**
  * novalist:// links, so something outside the app can point at a place in it.
@@ -109,4 +110,26 @@ test('a link that arrives while the app is open follows it', async () => {
     .toBe('Linked')
 
   await app.close()
+})
+
+test('a copied binder link returns to its scene after switching drafts', async () => {
+  const h = await launchApp('nl-local-scene-', { NOVALIST_NO_CLIPBOARD: '1' })
+  try {
+    const book = await seedBook(h, { Opening: ['Departure'] }, 'Salt & Sea')
+    await dismissTour(h.page)
+    await enterWriting(h.page)
+    const scene = book.chapters.flatMap(chapter => chapter.scenes).find(item => item.title === 'Departure')!
+    await h.page.locator('.binder-scene-row').filter({ hasText: 'Departure' }).click({ button: 'right' })
+    await h.page.getByRole('menuitem', { name: 'Copy local scene link' }).click()
+    await expect.poll(() => copiedText(h)).toMatch(/^novalist:\/\/open\?/)
+    const link = await copiedText(h)
+    const drafts = await h.rpc<{ id: string; name: string }[]>('project/createDraft', ['Revision', null])
+    const revision = drafts.find(draft => draft.name === 'Revision')!
+    await h.page.evaluate(id => window.novalistStores.project.getState().switchDraft(id), revision.id)
+    await expect(h.page.getByRole('button', { name: 'Add first chapter' })).toBeVisible()
+    await h.app.evaluate(({ app }, url) => { app.emit('second-instance', {}, [url], '', {}) }, link)
+    await expect.poll(() => h.page.evaluate(() => window.novalistStores.project.getState().openSceneId)).toBe(scene.id)
+  } finally {
+    await h.close()
+  }
 })
