@@ -120,8 +120,8 @@ public partial class EntityServiceTests : IDisposable
         WriteBookChar("open", "Local character");
         WriteBookChar("hidden", "Private override");
         WriteWbChar("hidden", "World version");
-        var restricted = new EntityService(_project,
-            path => Path.GetFileName(path) == "hidden.json" ? null : path);
+        var privateOverride = Path.Combine(_bookRoot, _book.CharacterFolder, "hidden.json");
+        var restricted = new EntityService(_project, path => path == privateOverride ? null : path);
 
         var character = Assert.Single(await restricted.LoadCharactersAsync());
         Assert.Equal("open", character.Id);
