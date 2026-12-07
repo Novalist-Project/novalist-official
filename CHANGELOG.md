@@ -21,7 +21,9 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Novalist MCP extension** — connect a local MCP client to a saved draft and eligible Codex context. Writers can separately grant revision-checked scene edits, planning reads and Timeline edits.
 
 ---
 

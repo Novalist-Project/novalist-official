@@ -17,6 +17,9 @@ public sealed class BackendHost : IDisposable, IAsyncDisposable
     private readonly Workspace _workspace;
     private readonly SemaphoreSlim _workspaceGate = new(1, 1);
     private readonly ImportApi.LocalImportApi _importApi;
+#if NOVALIST_IMPORT_API
+    private readonly Extensions.ExtensionAutomationService _automation;
+#endif
     private readonly IProcessRunner? _processRunner;
     private readonly Dictation.ISystemDictation? _systemDictation;
     private readonly Speech.IAsyncSystemVoices? _systemVoices;
@@ -59,6 +62,10 @@ public sealed class BackendHost : IDisposable, IAsyncDisposable
     {
         _workspace = workspace;
         _importApi = new ImportApi.LocalImportApi(_workspace, _workspaceGate);
+#if NOVALIST_IMPORT_API
+        _automation = new(_workspace, _workspaceGate);
+        _workspace.Automation = _automation;
+#endif
         _processRunner = processRunner;
         _systemDictation = systemDictation;
         _systemVoices = systemVoices;
@@ -152,10 +159,19 @@ public sealed class BackendHost : IDisposable, IAsyncDisposable
 
     private async Task AfterWorkspaceRequestAsync(string? method)
     {
+        try
+        {
 #if NOVALIST_COLLABORATION
-        await _workspace.FlushSharedProjectFilesAsync(pendingOnly: method != "system/barrier");
+            await _workspace.FlushSharedProjectFilesAsync(pendingOnly: method != "system/barrier");
 #endif
-        await _importApi.StopIfScopeChangedAsync();
+            await _importApi.StopIfScopeChangedAsync();
+        }
+        finally
+        {
+#if NOVALIST_IMPORT_API
+            _automation.RevokeChangedScopes();
+#endif
+        }
     }
 
     private void AttachProjectTargets(JsonRpc rpc, JsonRpcTargetOptions targetOptions)
@@ -302,6 +318,9 @@ public sealed class BackendHost : IDisposable, IAsyncDisposable
         _assetWatch?.Dispose();
         _audiobookRpc?.Dispose();
         _importApi.Dispose();
+#if NOVALIST_IMPORT_API
+        _automation.Dispose();
+#endif
         _rpc?.Dispose();
         _workspace.Dispose();
     }
@@ -321,6 +340,9 @@ public sealed class BackendHost : IDisposable, IAsyncDisposable
         _assetWatch?.Dispose();
         _audiobookRpc?.Dispose();
         await _importApi.DisposeAsync().ConfigureAwait(false);
+#if NOVALIST_IMPORT_API
+        _automation.Dispose();
+#endif
         _rpc?.Dispose();
         _workspace.Dispose();
     }
