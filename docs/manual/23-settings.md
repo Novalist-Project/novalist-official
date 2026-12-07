@@ -700,3 +700,9 @@ A read-only list of the extensions installed for Novalist. Each row shows the ex
 - [About](44-about.md) — versions, the changelog in the app, licences, and the support block to send with a bug.
 - [Hotkeys](26-hotkeys.md) — every default shortcut and how to rebind them.
 - [Localization](27-localization.md) — the bundled interface languages.
+
+### Manuscript MCP server
+
+In a direct desktop build, install the optional Novalist MCP extension from **Extensions → Installed**. You can install its ZIP file or select the folder containing its extension manifest. Open a book draft and select **Plan → MCP Connection** under **From extensions**. Turn on sharing, then copy the editable JSON configuration into a local MCP client. Keep the token private.
+
+The connection can read saved scene text and scene-scoped Codex material eligible for AI. **Allow scene text edits** lets a client replace an exact passage. Novalist checks the scene revision and saves a snapshot before writing.
