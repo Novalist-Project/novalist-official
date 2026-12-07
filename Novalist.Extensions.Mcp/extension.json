@@ -1,7 +1,7 @@
 {
   "id": "com.novalist.mcp",
   "name": "Novalist MCP",
-  "description": "Connect a local MCP client to the manuscript.",
+  "description": "Connect a local MCP client to the manuscript and Timeline.",
   "version": "0.1.0",
   "author": "Novalist contributors",
   "entryAssembly": "Novalist.Extensions.Mcp.dll",

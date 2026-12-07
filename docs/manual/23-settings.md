@@ -705,4 +705,4 @@ A read-only list of the extensions installed for Novalist. Each row shows the ex
 
 Install the optional [Novalist MCP extension](../../Novalist.Extensions.Mcp/README.md) in a direct desktop build. Open a book draft and select **Plan → MCP Connection** under **From extensions**. Turn on sharing, then copy the editable JSON configuration into a local MCP client. Keep the token private.
 
-The connection can read saved scene text and scene-scoped Codex material eligible for AI. **Allow scene text edits** lets a client replace an exact passage. Novalist checks the scene revision and saves a snapshot before writing.
+The connection can read saved scene text and scene-scoped Codex material eligible for AI. **Allow scene text edits** lets a client replace an exact passage. Novalist checks the scene revision and saves a snapshot before writing. **Planning access** separately allows reading the project’s timelines and the open book’s premise and plotlines. You can also grant Timeline edits, including CSV import.

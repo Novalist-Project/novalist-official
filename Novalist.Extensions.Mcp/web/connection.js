@@ -1,6 +1,7 @@
 const byId = (id) => document.getElementById(id)
 const server = byId('server')
 const sceneEdits = byId('scene-edits')
+const planning = byId('planning')
 const config = byId('config')
 const reset = byId('reset')
 const copy = byId('copy')
@@ -12,7 +13,7 @@ let generated = ''
 
 function request(action, fields = {}) {
   pending = true
-  server.disabled = sceneEdits.disabled = true
+  server.disabled = sceneEdits.disabled = planning.disabled = true
   window.parent.postMessage({ novalistExt: JSON.stringify({ id: ++latest, action, ...fields }) }, '*')
 }
 
@@ -45,8 +46,9 @@ window.addEventListener('message', ({ source, data }) => {
     ? `Sharing ${status.book} · ${status.draft}`
     : canStart ? 'Sharing is off.' : 'Open a book draft to start sharing.'
   byId('sharing').hidden = !status.running
-  sceneEdits.disabled = !status.running
+  sceneEdits.disabled = planning.disabled = !status.running
   sceneEdits.checked = status.writeEnabled
+  planning.value = status.planningAccess
   const next = connection ? configurationFor(connection) : ''
   if (next !== generated) config.value = next
   generated = next
@@ -58,6 +60,7 @@ window.addEventListener('message', ({ source, data }) => {
 
 server.addEventListener('change', () => request(server.checked ? 'start' : 'stop'))
 sceneEdits.addEventListener('change', () => request('sceneEdits', { url, enabled: sceneEdits.checked }))
+planning.addEventListener('change', () => request('planningAccess', { url, access: planning.value }))
 config.addEventListener('input', () => { reset.disabled = config.value === generated })
 reset.addEventListener('click', () => { config.value = generated; reset.disabled = true })
 copy.addEventListener('click', () => {

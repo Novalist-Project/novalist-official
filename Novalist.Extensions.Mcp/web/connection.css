@@ -9,7 +9,7 @@ main { max-inline-size: 48rem; margin-inline: auto; }
 h1 { font-size: 1.4rem; margin-block-start: 0; }
 fieldset { border: 0; padding: 0; margin-block: 1.2rem; }
 fieldset label, fieldset select { display: block; margin-block: 0.7rem; }
-textarea, button { font: inherit; }
+textarea, select, button { font: inherit; }
 textarea {
   box-sizing: border-box;
   inline-size: 100%;

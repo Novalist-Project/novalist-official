@@ -257,6 +257,151 @@ public sealed class ManuscriptMcpTests : IDisposable
         Assert.NotEqual(connection.Token, restarted.Connection?.Token);
     }
 
+    [Fact]
+    public async Task PlanningAccessControlsDiscoveryAndTimelineWritesOverMcp()
+    {
+        await using var host = CreateHost();
+        var (serverStream, clientStream) = FullDuplexStream.CreatePair();
+        host.Attach(serverStream, serverStream);
+        var formatter = new SystemTextJsonFormatter();
+        formatter.JsonSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
+        using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(clientStream, clientStream, formatter));
+        rpc.StartListening();
+        await rpc.InvokeAsync<object>("project/create", _temp.Path, "Novel", "Book");
+        var projects = host.Workspace.Projects;
+        var book = projects.ActiveBook!;
+        book.Premise.Logline = "A voyage ends at the reef.";
+        await new PlotlineService(projects).CreateAsync("Vaima");
+        await InstallExtensionAsync(rpc);
+        var started = await PanelAsync(rpc, "start");
+        Assert.Null(started.Error);
+        var status = started.Status;
+        var connection = Assert.IsType<ManuscriptMcpConnection>(started.Connection);
+
+        using var deadline = new CancellationTokenSource(TestWait.Deadline);
+        var ct = deadline.Token;
+        await using var client = await ConnectAsync(connection, "2025-11-25", ct);
+        ValueTask<CallToolResult> CallAsync(string tool, Dictionary<string, object?>? args = null)
+            => client.CallToolAsync("planning_" + tool, args, cancellationToken: ct);
+        async Task<JsonElement> ResultAsync(string tool, Dictionary<string, object?>? args = null)
+        {
+            var result = await CallAsync(tool, args);
+            Assert.False(result.IsError ?? false, (result.Content.FirstOrDefault() as TextContentBlock)?.Text);
+            return Assert.IsType<JsonElement>(result.StructuredContent);
+        }
+        async Task<ManuscriptMcpStatus> SetAccessAsync(string access)
+            => (await PanelAsync(rpc, "planningAccess", status.Url, access: access)).Status;
+        async Task<McpClientTool[]> PlanningToolsAsync() =>
+            (await client.ListToolsAsync(cancellationToken: ct))
+                .Where(tool => tool.Name.StartsWith("planning_", StringComparison.Ordinal)).ToArray();
+
+        Assert.Equal("none", status.PlanningAccess);
+        Assert.Empty(await PlanningToolsAsync());
+        Assert.True((await CallAsync("list_timelines")).IsError);
+        Assert.NotNull((await PanelAsync(rpc, "planningAccess", "http://127.0.0.1/stale", access: "write")).Error);
+        await SetAccessAsync("read");
+        Assert.Equal(6, (await PlanningToolsAsync()).Length);
+        Assert.All(await PlanningToolsAsync(), t => Assert.True(t.ProtocolTool.Annotations?.ReadOnlyHint));
+        var catalog = await ResultAsync("list_timelines");
+        var revision = catalog.GetProperty("revision").GetString();
+        var create = new Dictionary<string, object?> { ["name"] = "OC", ["revision"] = revision };
+        Assert.True((await CallAsync("create_timeline", create)).IsError);
+        Assert.Equal("A voyage ends at the reef.", (await ResultAsync("get_book_premise")).GetProperty("logline").GetString());
+        var plotlines = await ResultAsync("list_plotlines");
+        Assert.Equal("Vaima", Assert.Single(plotlines.GetProperty("items").EnumerateArray()).GetProperty("name").GetString());
+
+        Assert.False((await SetAccessAsync("write")).WriteEnabled);
+        Assert.Equal(13, (await PlanningToolsAsync()).Length);
+        var track = await ResultAsync("create_timeline", create);
+        Assert.True((await CallAsync("create_timeline", create)).IsError);
+        var id = track.GetProperty("result").GetProperty("id").GetString();
+        revision = track.GetProperty("revision").GetString();
+        await rpc.InvokeAsync<object>("timeline/setActiveTimeline", id);
+
+        var defaultEvent = await ResultAsync("save_timeline_event", new()
+        {
+            ["revision"] = revision, ["fields"] = new { title = "Unassigned event" },
+        });
+        var defaultId = defaultEvent.GetProperty("result").GetProperty("id").GetString();
+        Assert.Null(Assert.Single(projects.ProjectSettings.Timeline.ManualEvents).TimelineIds);
+        var removedDefault = await ResultAsync("delete_timeline_event", new()
+        {
+            ["revision"] = defaultEvent.GetProperty("revision").GetString(), ["eventId"] = defaultId,
+        });
+        revision = removedDefault.GetProperty("revision").GetString();
+
+        var edited = await ResultAsync("save_timeline_event", new()
+        {
+            ["revision"] = revision,
+            ["fields"] = new { title = "Vaima begins", date = "2030-01-01", timelineIds = new[] { id } },
+        });
+        var eventId = edited.GetProperty("result").GetProperty("id").GetString();
+        revision = edited.GetProperty("revision").GetString();
+
+        const string header = "Name,Date,Ends,Pin this date,Timeline name,Who Was There,Where,Category,Link to Chapter,Description";
+        var import = new Dictionary<string, object?>
+        {
+            ["revision"] = revision,
+            ["csv"] = header + "\nPirate raids,2044-01-01,,False,OC,,,,,Raids\ninvalid",
+        };
+        Assert.True((await CallAsync("import_timeline_outline", import)).IsError);
+        Assert.Single(projects.ProjectSettings.Timeline.ManualEvents);
+        import["csv"] = header + "\nPirate raids,2044-01-01,,False,OC,,,,,Raids";
+        var imported = await ResultAsync("import_timeline_outline", import);
+        Assert.Equal(1, imported.GetProperty("result").GetInt32());
+        Assert.True((await CallAsync("import_timeline_outline", import)).IsError);
+        revision = imported.GetProperty("revision").GetString();
+
+        var page = await ResultAsync("list_timeline_events", new() { ["timelineId"] = id, ["limit"] = 1 });
+        Assert.Equal(1, page.GetProperty("nextOffset").GetInt32());
+        Assert.Equal(eventId, Assert.Single(page.GetProperty("items").EnumerateArray()).GetProperty("id").GetString());
+        Assert.Contains("Pirate raids", (await ResultAsync("export_timeline_outline")).GetProperty("text").GetString());
+
+        var renamed = await ResultAsync("rename_timeline", new()
+        {
+            ["timelineId"] = id, ["name"] = "Original", ["revision"] = revision,
+        });
+        revision = renamed.GetProperty("revision").GetString();
+        var revisedEvent = await ResultAsync("save_timeline_event", new()
+        {
+            ["eventId"] = eventId, ["revision"] = revision, ["fields"] = new { description = "Refuge" },
+        });
+        var manuscriptEvent = revisedEvent.GetProperty("result");
+        Assert.Equal("2030-01-01", manuscriptEvent.GetProperty("date").GetString());
+        Assert.Equal(id, manuscriptEvent.GetProperty("timelineIds")[0].GetString());
+        revision = revisedEvent.GetProperty("revision").GetString();
+        var deleted = await ResultAsync("delete_timeline_event", new() { ["eventId"] = eventId, ["revision"] = revision });
+        var removed = await ResultAsync("remove_timeline", new()
+        {
+            ["timelineId"] = id, ["disposition"] = "move", ["targetTimelineId"] = "main",
+            ["revision"] = deleted.GetProperty("revision").GetString(),
+        });
+        Assert.Equal("Pirate raids", Assert.Single(projects.ProjectSettings.Timeline.ManualEvents).Title);
+        Assert.Equal("main", Assert.Single(projects.ProjectSettings.Timeline.ManualEvents[0].TimelineIds!));
+
+        var templates = await ResultAsync("list_timeline_templates");
+        var templateId = templates.GetProperty("items")[0].GetProperty("id").GetString();
+        await ResultAsync("apply_timeline_template", new()
+        {
+            ["templateId"] = templateId, ["revision"] = removed.GetProperty("revision").GetString(),
+        });
+        Assert.Equal(templateId, projects.ProjectSettings.Timeline.StructureTemplateId);
+        var storedPath = Path.Combine(projects.ProjectRoot!, ".novalist", "settings.json");
+        using var saved = JsonDocument.Parse(await File.ReadAllTextAsync(storedPath, ct));
+        var savedTimeline = saved.RootElement.GetProperty("timeline");
+        Assert.Equal(templateId, savedTimeline.GetProperty("structureTemplateId").GetString());
+        Assert.Contains(savedTimeline.GetProperty("manualEvents").EnumerateArray(),
+            e => e.GetProperty("title").GetString() == "Pirate raids");
+
+        await SetAccessAsync("none");
+        Assert.Empty(await PlanningToolsAsync());
+        Assert.True((await CallAsync("list_timelines")).IsError);
+        await PanelAsync(rpc, "stop");
+        var restarted = await PanelAsync(rpc, "start");
+        Assert.Null(restarted.Error);
+        Assert.Equal("none", restarted.Status.PlanningAccess);
+    }
+
     private BackendHost CreateHost() => new(new Workspace(Path.Combine(_temp.Path, "settings"))
     {
         ExtensionsLoaderOverride = new ExtensionLoader(Path.Combine(_temp.Path, "extensions"))
@@ -274,11 +419,11 @@ public sealed class ManuscriptMcpTests : IDisposable
     }
 
     private static async Task<PanelState> PanelAsync(JsonRpc rpc, string action, string? url = null,
-        bool enabled = false)
+        bool enabled = false, string? access = null)
     {
         var response = await rpc.InvokeAsync<string>("extensions/webviewMessage",
             McpExtension.ExtensionId, McpExtension.ViewKey,
-            JsonSerializer.Serialize(new { id = 1, action, url, enabled }));
+            JsonSerializer.Serialize(new { id = 1, action, url, enabled, access }));
         return JsonSerializer.Deserialize<PanelState>(response, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
     }
 

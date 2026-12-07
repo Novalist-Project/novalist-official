@@ -16,7 +16,7 @@ public sealed class McpExtension : IExtension, IWebViewContributor
 
     public string Id => ExtensionId;
     public string DisplayName => "Novalist MCP";
-    public string Description => "Connect a local MCP client to the manuscript.";
+    public string Description => "Connect a local MCP client to the manuscript and Timeline.";
     public string Version => "0.1.0";
     public string Author => "Novalist contributors";
 
@@ -81,6 +81,9 @@ internal sealed class ConnectionPanel : IWebViewController, IDisposable
                 case "sceneEdits":
                     _server.SetWriteAccess(request.Url ?? "", request.Enabled);
                     break;
+                case "planningAccess":
+                    _server.SetPlanningAccess(request.Url ?? "", request.Access ?? "");
+                    break;
                 default:
                     return null;
             }
@@ -113,5 +116,5 @@ internal sealed class ConnectionPanel : IWebViewController, IDisposable
         _server.Dispose();
     }
 
-    private sealed record PanelRequest(int Id, string Action, string? Url, bool Enabled);
+    private sealed record PanelRequest(int Id, string Action, string? Url, bool Enabled, string? Access);
 }
