@@ -265,20 +265,24 @@ public sealed class ExtensionAutomationTests : IDisposable
     [Fact]
     public async Task PlanningEditsRejectLinkedSettingsStorage()
     {
-        if (OperatingSystem.IsWindows()) return;
         using var workspace = new Workspace(Path.Combine(_temp.Path, "settings"));
         await workspace.Projects.CreateProjectAsync(_temp.Path, "Novel", "Book");
         var settingsPath = Path.Combine(workspace.Projects.ProjectRoot!, ".novalist", "settings.json");
         var destination = Path.Combine(_temp.Path, "shared-settings.json");
         File.Move(settingsPath, destination);
         File.CreateSymbolicLink(settingsPath, destination);
-        var original = await File.ReadAllTextAsync(destination);
-        using var gate = new SemaphoreSlim(1, 1);
-        using var scope = new AutomationSession(workspace, gate) { PlanningAccess = "write" };
-        var catalog = await scope.ListTimelinesAsync(CancellationToken.None);
-        var error = await Assert.ThrowsAsync<AutomationException>(() =>
-            scope.CreateTimelineAsync("OC", catalog.Revision, CancellationToken.None));
-        Assert.Contains("linked", error.Message);
-        Assert.Equal(original, await File.ReadAllTextAsync(destination));
+        try
+        {
+            var original = await File.ReadAllTextAsync(destination);
+            using var gate = new SemaphoreSlim(1, 1);
+            using var scope = new AutomationSession(workspace, gate) { PlanningAccess = "write" };
+            var ct = TestContext.Current.CancellationToken;
+            var catalog = await scope.ListTimelinesAsync(ct);
+            var error = await Assert.ThrowsAsync<AutomationException>(() =>
+                scope.CreateTimelineAsync("OC", catalog.Revision, ct));
+            Assert.Contains("linked", error.Message);
+            Assert.Equal(original, await File.ReadAllTextAsync(destination, ct));
+        }
+        finally { File.Delete(settingsPath); }
     }
 }
