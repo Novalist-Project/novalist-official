@@ -44,7 +44,7 @@ include this library. See [Steam build setup](docs/development/steam-collaborati
 
 ## ASP.NET Core / Kestrel (MIT)
 
-The desktop local import API uses ASP.NET Core and its Kestrel server, distributed
+The desktop local import API and manuscript MCP server use ASP.NET Core and its Kestrel server, distributed
 under the [MIT License](https://github.com/dotnet/aspnetcore/blob/main/LICENSE.txt).
 The desktop backend includes this runtime in its self-contained distribution.
 
@@ -69,6 +69,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Model Context Protocol C# SDK (Apache-2.0)
+
+The optional Novalist MCP extension uses version 2.4.1 of the
+[Model Context Protocol C# SDK](https://github.com/modelcontextprotocol/csharp-sdk),
+including its ASP.NET Core integration. The extension ships the SDK's
+[Apache 2.0 licence](Novalist.Extensions.Mcp/Licenses/ModelContextProtocol.LICENSE.txt)
+and [third-party notices](Novalist.Extensions.Mcp/Licenses/ModelContextProtocol.THIRD-PARTY-NOTICES.txt).
+It also ships the [MIT licence](Novalist.Extensions.Mcp/Licenses/Microsoft.Extensions.AI.LICENSE.txt)
+for the SDK's Microsoft.Extensions.AI.Abstractions dependency.
 
 ## YamlDotNet (MIT)
 
