@@ -115,6 +115,19 @@ public partial class EntityServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task LoadCharacters_WithholdsWorldBibleWhenABookOverrideCannotBeRead()
+    {
+        WriteBookChar("open", "Local character");
+        WriteBookChar("hidden", "Private override");
+        WriteWbChar("hidden", "World version");
+        var restricted = new EntityService(_project,
+            path => Path.GetFileName(path) == "hidden.json" ? null : path);
+
+        var character = Assert.Single(await restricted.LoadCharactersAsync());
+        Assert.Equal("open", character.Id);
+    }
+
+    [Fact]
     public async Task LoadCharacters_NoBookDir_NoWorldBible_Empty()
     {
         _project.WorldBibleRoot.Returns((string?)null);
