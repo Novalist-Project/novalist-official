@@ -332,7 +332,7 @@ test('Markdown character sheets show parsed fields, numeric age, image and chapt
       await window.novalistStores.codex.getState().setType('character')
       await window.novalistStores.codex.getState().select(id)
     }, character.id)
-    await expect(h.page.getByLabel('Name', { exact: true })).toHaveValue('Sam')
+    await expect(h.page.getByLabel('First Name', { exact: true })).toHaveValue('Sam')
     await expect(h.page.getByLabel('Surname', { exact: true })).toHaveValue('North')
     await expect(h.page.getByLabel('Age', { exact: true })).toHaveValue('10')
     await expect(h.page.getByLabel('Eye Color', { exact: true })).toHaveValue('blau')
