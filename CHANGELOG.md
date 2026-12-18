@@ -21,7 +21,9 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Install extension from GitHub** — paste a public GitHub repository link in the Extensions view to download and install its latest release ZIP directly, with a trust warning that third-party GitHub extensions are unreviewed and run with the same access as Novalist.
 
 ---
 

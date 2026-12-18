@@ -154,6 +154,57 @@ public sealed class ExtensionStoreRpc
     [JsonRpcMethod("store/update")]
     public Task<StoreInstallResultDto> UpdateAsync(string id, string repo) => InstallCoreAsync(id, repo);
 
+    /// <summary>Downloads and installs the latest release ZIP from a public GitHub
+    /// repository URL, reporting progress through <c>ui/progress/*</c> and reloading
+    /// the extension live on success.</summary>
+    [JsonRpcMethod("store/installFromGitHub")]
+    public async Task<StoreInstallResultDto> InstallFromGitHubAsync(string repoUrl)
+    {
+        if (ExtensionLoader.DisabledByEnvironment)
+        {
+            Log.Warn("GitHub extension install refused: extensions are disabled in this build.");
+            return new StoreInstallResultDto(string.Empty, false, "disabled");
+        }
+
+        if (!GitHubExtensionInstaller.TryParseRepoUrl(repoUrl, out var owner, out var repo))
+            return new StoreInstallResultDto(string.Empty, false, GitHubInstallErrors.InvalidUrl);
+
+        var gallery = await GalleryAsync();
+        var installer = new GitHubExtensionInstaller(gallery, _http, _downloadDir);
+        var progress = _workspace.UiBridge.CreateProgress(new BusyProgressOptions
+        {
+            Title = $"{owner}/{repo}",
+            IsIndeterminate = false,
+            ShowProgressBar = true,
+            AllowCancel = true,
+            IsModal = false
+        });
+        try
+        {
+            var ct = progress.CancellationToken;
+            var installed = await installer.InstallFromRepoUrlAsync(
+                repoUrl, new Progress<double>(p => progress.SetProgress(p)), ct);
+            progress.SetIndeterminate(true);
+            await _workspace.ExtensionsHost.ReloadExtensionAsync(installed.ExtensionId);
+            Log.Info($"GitHub extension install complete: id={installed.ExtensionId} ver={installed.Version}.");
+            return new StoreInstallResultDto(installed.ExtensionId, true, null);
+        }
+        catch (OperationCanceledException)
+        {
+            Log.Info("GitHub extension install cancelled.");
+            return new StoreInstallResultDto(string.Empty, false, "cancelled");
+        }
+        catch (GitHubExtensionInstallException ex)
+        {
+            Log.Warn($"GitHub extension install failed: code={ex.ErrorCode}.");
+            return new StoreInstallResultDto(string.Empty, false, ex.ErrorCode);
+        }
+        finally
+        {
+            progress.Dispose();
+        }
+    }
+
     private async Task<StoreInstallResultDto> InstallCoreAsync(string id, string repo)
     {
         if (ExtensionLoader.DisabledByEnvironment)

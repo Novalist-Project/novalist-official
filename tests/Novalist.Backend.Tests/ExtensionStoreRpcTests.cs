@@ -364,4 +364,108 @@ public sealed class ExtensionStoreRpcTests : IDisposable
         Assert.True(result.Success);
         Assert.Equal("Bearer tok123", auth);
     }
+
+    // ── Install from GitHub URL ─────────────────────────────────────
+
+    [Fact]
+    public async Task InstallFromGitHub_Disabled_MakesNoRequest()
+    {
+        var prev = Environment.GetEnvironmentVariable("NOVALIST_EXTENSIONS_DISABLED");
+        try
+        {
+            Environment.SetEnvironmentVariable("NOVALIST_EXTENSIONS_DISABLED", "1");
+            var rpc = Rpc(_ => throw new InvalidOperationException("no request expected"));
+
+            var result = await rpc.InstallFromGitHubAsync("https://github.com/owner/sample");
+            Assert.False(result.Success);
+            Assert.Equal("disabled", result.Error);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("NOVALIST_EXTENSIONS_DISABLED", prev);
+        }
+    }
+
+    [Fact]
+    public async Task InstallFromGitHub_InvalidUrl_ReturnsInvalidUrl()
+    {
+        var rpc = Rpc(_ => throw new InvalidOperationException("no request expected"));
+        var result = await rpc.InstallFromGitHubAsync("https://gitlab.com/owner/sample");
+        Assert.False(result.Success);
+        Assert.Equal("invalidUrl", result.Error);
+    }
+
+    [Fact]
+    public async Task InstallFromGitHub_DownloadsInstallsAndLoadsLive_Unauthenticated()
+    {
+        _workspace.Settings.Settings.GitHubToken = "tok-must-not-be-sent";
+        var progressEvents = new List<string>();
+        _workspace.UiBridge.Notifier = (method, _) => { progressEvents.Add(method); return Task.CompletedTask; };
+        var seenAuth = false;
+        var userAgents = new List<string>();
+
+        var rpc = Rpc(req =>
+        {
+            if (req.Headers.Authorization is not null) seenAuth = true;
+            userAgents.Add(req.Headers.UserAgent.ToString());
+            var url = req.RequestUri!.AbsoluteUri;
+            if (url.EndsWith("/releases/latest", StringComparison.Ordinal))
+            {
+                return Json($$"""
+                { "tag_name": "v1.0.0",
+                  "assets": [ { "name": "sample.zip", "browser_download_url": "https://github.com/owner/sample/releases/download/v1.0.0/sample.zip", "size": 100 } ] }
+                """);
+            }
+            if (url == "https://github.com/owner/sample/releases/download/v1.0.0/sample.zip")
+            {
+                var resp = Bytes(SampleZip());
+                resp.RequestMessage = new HttpRequestMessage(HttpMethod.Get,
+                    new Uri("https://release-assets.githubusercontent.com/github-production-release-asset/1/sample.zip"));
+                return resp;
+            }
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        var result = await rpc.InstallFromGitHubAsync("https://github.com/owner/sample.git");
+
+        Assert.True(result.Success);
+        Assert.Equal(SampleId, result.Id);
+        Assert.Null(result.Error);
+        Assert.False(seenAuth);
+        Assert.All(userAgents, ua => Assert.Equal("Novalist", ua));
+        Assert.True(_workspace.ExtensionsHost.Extensions.Single(e => e.Manifest.Id == SampleId).IsLoaded);
+        Assert.Contains("ui/progress/open", progressEvents);
+        Assert.Contains("ui/progress/close", progressEvents);
+
+        // Installing the same extension ID a second time refuses to overwrite it
+        var duplicate = await rpc.InstallFromGitHubAsync("https://github.com/other/sample");
+        Assert.False(duplicate.Success);
+        Assert.Equal("alreadyInstalled", duplicate.Error);
+    }
+
+    [Fact]
+    public async Task InstallFromGitHub_ErrorAndCancellation_ReturnClearCodes()
+    {
+        var notFoundRpc = Rpc(_ => Json("{}", HttpStatusCode.NotFound));
+        var notFound = await notFoundRpc.InstallFromGitHubAsync("https://github.com/owner/missing");
+        Assert.False(notFound.Success);
+        Assert.Equal("noReleases", notFound.Error);
+
+        var oversizedRpc = Rpc(_ => Json($$"""
+        { "tag_name": "v1.0.0",
+          "assets": [ { "name": "huge.zip", "browser_download_url": "https://github.com/owner/huge/releases/download/v1.0.0/huge.zip", "size": {{Novalist.Core.Services.GitHubExtensionInstaller.DefaultMaxZipBytes + 1}} } ] }
+        """));
+        var oversized = await oversizedRpc.InstallFromGitHubAsync("https://github.com/owner/huge");
+        Assert.False(oversized.Success);
+        Assert.Equal("tooLarge", oversized.Error);
+
+        var cancelRpc = Rpc(_ =>
+        {
+            // Cancel via the active progress token by throwing OperationCanceledException
+            throw new OperationCanceledException();
+        });
+        var cancelled = await cancelRpc.InstallFromGitHubAsync("https://github.com/owner/sample");
+        Assert.False(cancelled.Success);
+        Assert.Equal("cancelled", cancelled.Error);
+    }
 }
