@@ -44,6 +44,7 @@ could encounter in a previously released version.
 - After leaving suggestion mode, suggested additions and cuts stayed underlined or struck through and could not be cleared with Underline or Strikethrough, and typing next to one extended it.
 - File and folder pickers did not open in the folder you used last, notably on Linux.
 - Manuscript view ignored your paragraph spacing settings, making paragraphs look like simple line breaks after re-importing editable Markdown.
+- In a narrow writing pane, typing into the Synopsis popover could push it past the edge of the viewport.
 
 ---
 

@@ -206,7 +206,14 @@ test('narrow writing pane keeps synopsis above prose without horizontal overflow
   expect(rail!.y + rail!.height).toBeLessThanOrEqual(prose!.y)
   expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
   await panel.locator('button[aria-expanded]').click()
-  await expect(canvas.locator('.writing-synopsis-popover')).toBeVisible()
+  const popover = canvas.locator('.writing-synopsis-popover')
+  await expect(popover).toBeVisible()
+  await popover.locator('textarea').fill('Line one of the outline.\nLine two grows the popover.\nLine three stays inside the frame.')
+  await expect.poll(() => popover.evaluate(element => {
+    const bounds = element.getBoundingClientRect()
+    const viewport = element.ownerDocument.documentElement
+    return bounds.left >= 0 && bounds.top >= 0 && bounds.right <= viewport.clientWidth && bounds.bottom <= viewport.clientHeight
+  })).toBe(true)
   expect(await panel.boundingBox()).toEqual(rail)
   expect(await canvas.locator('.writing-scene').first().boundingBox()).toEqual(prose)
   const width = await canvas.locator('body').evaluate(body => [body.scrollWidth, body.ownerDocument.documentElement.clientWidth])
