@@ -21,7 +21,9 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- The Russian Codex now labels a character’s given name «Имя» rather than «Название». Also corrected wording in the Russian planning, timeline, and narration views.
 
 ---
 

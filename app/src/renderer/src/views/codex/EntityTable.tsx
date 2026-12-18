@@ -37,7 +37,7 @@ const NAME: Column = {
 const CHARACTER_FIRST_NAME: Column = {
   key: 'name',
   field: 'name',
-  labelKey: 'entityEditor.name',
+  labelKey: 'entityEditor.firstName',
   read: (e) => (e.surname ? (e.firstName ?? '') : e.name)
 }
 

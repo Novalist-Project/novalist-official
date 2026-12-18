@@ -52,7 +52,7 @@ const BUILT_IN: Record<string, Section[]> = {
     {
       titleKey: 'entityEditor.basicInfo',
       fields: [
-        { key: 'name', labelKey: 'entityEditor.name', control: 'text' },
+        { key: 'name', labelKey: 'entityEditor.firstName', control: 'text' },
         { key: 'surname', labelKey: 'entityEditor.surname', control: 'text' },
         { key: 'gender', labelKey: 'entityEditor.gender', control: 'text' },
         { key: 'age', labelKey: 'entityEditor.age', control: 'text' },
