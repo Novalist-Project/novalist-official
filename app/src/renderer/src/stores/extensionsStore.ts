@@ -145,6 +145,8 @@ interface ExtensionsState {
    * surface through the shared host-progress overlay. Refreshes both the installed
    * list and the store index on success. */
   installFromStore(id: string, repo: string, update: boolean): Promise<StoreInstallResult>
+  /** Downloads and installs the latest release ZIP from a GitHub repository URL. */
+  installFromGitHub(repoUrl: string): Promise<StoreInstallResult>
   fetchReadme(repo: string, id?: string): Promise<string>
   fetchReleases(id: string, repo: string): Promise<StoreRelease[]>
   /** Re-fetches the installed-extensions list (after a live install/update). */
@@ -343,6 +345,15 @@ export const useExtensionsStore = create<ExtensionsState>((set, get) => ({
       await get().refreshInstalled()
       await get().loadStore(true)
       set((s) => ({ storeUpdates: s.storeUpdates.filter((u) => u.extensionId !== id) }))
+    }
+    return result
+  },
+
+  installFromGitHub: async (repoUrl) => {
+    const result = await rpc.request<StoreInstallResult>('store/installFromGitHub', [repoUrl])
+    if (result.success) {
+      await get().refreshInstalled()
+      if (get().storeStatus === 'ready') await get().loadStore(true)
     }
     return result
   },

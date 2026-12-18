@@ -220,7 +220,7 @@ Extensions are .NET 10 class libraries loaded by the core process at runtime fro
 
 SDK 15 and new official extension releases require Novalist 3.6.0 or later. Earlier app versions can continue using older compatible extension releases. The desktop app bundles the .NET runtime.
 
-The Extensions view has a built-in **store**: browse the online extension gallery, read each extension's README and release notes, and install or update extensions in place (with download progress and a cancel option) without leaving the app. It can also check installed extensions for updates on startup.
+The Extensions view has a built-in **store**: browse the online extension gallery, read each extension's README and release notes, and install or update extensions in place (with download progress and a cancel option) without leaving the app. You can also install extensions directly from a public GitHub repository link (fetching its latest release ZIP) or from a local folder, and check installed extensions for updates on startup.
 
 Externally managed installations can set `NOVALIST_DISABLE_SELF_UPDATE=1` before launching Novalist to block all app self-updates and hide their controls in Help, About and Settings, while retaining startup extension checks and extension updates. See [Updates & Integrations](docs/manual/23-settings.md#updates--integrations).
 

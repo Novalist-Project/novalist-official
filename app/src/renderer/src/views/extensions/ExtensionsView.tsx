@@ -3,12 +3,13 @@ import { DesktopViewActions } from '../../shell/DesktopViewFrame'
 import { useEffect, useRef, useState } from 'react'
 import { useContentTransition } from '../../shell/useContentTransition'
 import { useTranslation } from 'react-i18next'
-import { FolderOpen, FolderPlus, RefreshCw } from 'lucide-react'
+import { FolderOpen, FolderPlus, GitBranch, RefreshCw } from 'lucide-react'
 import { rpc } from '../../rpc/client'
 import { useExtensionsStore } from '../../stores/extensionsStore'
 import { useShellStore } from '../../stores/shellStore'
 import { ConfirmDialog } from '../../shell/ConfirmDialog'
 import { ExtensionStore } from './ExtensionStore'
+import { InstallFromGitHubDialog } from './InstallFromGitHubDialog'
 import './extensions.css'
 
 /**
@@ -33,6 +34,7 @@ function useExtensionManagement() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
+  const [githubOpen, setGithubOpen] = useState(false)
   const [tab, setTab] = useState<'installed' | 'store'>('installed')
 
   useEffect(() => {
@@ -88,11 +90,11 @@ function useExtensionManagement() {
 
   const confirmTarget = extensions.find((e) => e.id === confirmId)
 
-  return { t, tab, doInstall, busy, setTab, error, extensions, storeUpdates, doUpdate, doToggle, setConfirmId, themes, confirmTarget, doUninstall }
+  return { t, tab, doInstall, busy, setTab, error, extensions, storeUpdates, doUpdate, doToggle, setConfirmId, themes, confirmTarget, doUninstall, githubOpen, setGithubOpen }
 }
 
 export function ExtensionsView(): React.JSX.Element {
-  const { t, tab, doInstall, busy, setTab, error, extensions, storeUpdates, doUpdate, doToggle, setConfirmId, themes, confirmTarget, doUninstall } = useExtensionManagement()
+  const { t, tab, doInstall, busy, setTab, error, extensions, storeUpdates, doUpdate, doToggle, setConfirmId, themes, confirmTarget, doUninstall, githubOpen, setGithubOpen } = useExtensionManagement()
   const contentRef = useRef<HTMLDivElement>(null)
   useContentTransition(contentRef, tab)
 
@@ -110,6 +112,14 @@ export function ExtensionsView(): React.JSX.Element {
                 disabled={busy}
               >
                 <FolderPlus size={13} strokeWidth={2} /> {t('extensions.installFromFolder')}
+              </button>
+              <button
+                type="button"
+                className="export-inline-btn"
+                onClick={() => setGithubOpen(true)}
+                disabled={busy}
+              >
+                <GitBranch size={13} strokeWidth={2} /> {t('extensions.installFromGitHub')}
               </button>
               <button
                 type="button"
@@ -255,6 +265,10 @@ export function ExtensionsView(): React.JSX.Element {
           onConfirm={() => void doUninstall(confirmTarget.id)}
           onCancel={() => setConfirmId(null)}
         />
+      )}</MotionPresence>
+
+      <MotionPresence>{githubOpen && (
+        <InstallFromGitHubDialog onClose={() => setGithubOpen(false)} />
       )}</MotionPresence>
     </div>
   )

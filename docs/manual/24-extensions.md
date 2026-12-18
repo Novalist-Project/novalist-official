@@ -30,6 +30,7 @@ The view has two tabs:
 The **Installed** tab lists every installed extension with its name, version, author, description, and enabled state, plus any load error. From here you can:
 
 - **Install from Folder** — pick a folder that contains an `extension.json` manifest and its DLL; Novalist copies it into the user extensions folder, then loads and enables it immediately.
+- **Install from GitHub** — paste a public GitHub repository link (`https://github.com/owner/repo`, with optional `.git` suffix or `/releases` path); Novalist fetches the repository's latest release, downloads its `.zip` asset (up to 100 MB) over HTTPS from GitHub, validates the manifest, and installs and enables it immediately. Extensions installed from GitHub are not reviewed by Novalist and run with the same access as Novalist to your projects and files — only install from authors you trust. If an extension with the same ID is already installed, uninstall it first before replacing it.
 - **Enable / Disable** — toggle an extension on or off. Disabling unloads it and removes its contributions; enabling loads it back in.
 - **Uninstall** — remove an extension and permanently delete its files from the extensions folder (after a confirmation).
 - **Open Extensions Folder** — reveal the user extensions folder in your file manager.
@@ -66,7 +67,7 @@ display require the next updated desktop host; versions through 3.5.3 must use
 an older compatible extension release. The Store reads this requirement from
 each release's manifest.
 
-The simplest way is the **Install from Folder** button in the Extensions view: point it at a folder containing the extension's `extension.json`, DLL, and assets, and Novalist installs, loads, and enables it in place — no restart required.
+The simplest ways are **Install from Folder** (point it at a folder containing the extension's `extension.json`, DLL, and assets) or **Install from GitHub** (paste a public GitHub repository URL to download and unpack its latest release `.zip` over HTTPS from GitHub; only install from authors you trust, as GitHub extensions are unreviewed and run with the same access as Novalist). In both cases, Novalist installs, loads, and enables the extension in place — no restart required.
 
 You can also install manually: unpack the extension's release package into a folder named after the extension id inside the user extensions folder (see below), then restart Novalist so the core process discovers it.
 

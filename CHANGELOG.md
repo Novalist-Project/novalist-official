@@ -27,6 +27,7 @@ could encounter in a previously released version.
 - **Delete images from the Gallery** — every picture has a Delete button, also in the lightbox and the right-click menu. Novalist asks first and, when the picture is still used by a Codex entry, a cover or banner, a scene or a map, says where.
 - **Disable a proofing rule** — **Disable this rule** on an underlined passage turns that grammar or style rule off in every project. Settings → Writing assistance lists the rules you turned off so you can turn them back on.
 - **Answer suggested edits in the text** — click a suggested addition or cut, or right-click it, to accept or reject just that edit. While the open scene still holds suggestions, the bar under the writing bar offers **Take all**, **Turn all down** and **Review**, also after you leave suggestion mode.
+- **Install extension from GitHub** — paste a public GitHub repository link in the Extensions view to download and install its latest release ZIP directly, with a trust warning that third-party GitHub extensions are unreviewed and run with the same access as Novalist.
 
 ### Changed
 
