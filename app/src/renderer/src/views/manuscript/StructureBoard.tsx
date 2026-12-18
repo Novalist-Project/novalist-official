@@ -88,7 +88,7 @@ export function StructureBoard({ state, filter, options, onCommand }: Props): Re
     {state.issues.length > 0 && <StructureRepair state={state} onCommand={onCommand} />}
     <div className="structure-actions">
       <button type="button" disabled={model.busy} onClick={() => model.setPrompt({ title: t('structure.newAct'), create: name => ({ kind: 'createAct', name, beforeActName: null }) })}><Plus />{t('structure.newAct')}</button>
-      <button type="button" disabled={model.busy} onClick={() => model.setPrompt({ title: t('unifiedWriting.insertChapter'), create: title => ({ kind: 'insertChapter', title, beforeChapterGuid: null, actName: [...state.chapters].sort((a, b) => a.order - b.order).at(-1)?.act || null }) })}><Plus />{t('unifiedWriting.insertChapter')}</button>
+      <button type="button" disabled={model.busy} onClick={() => model.setPrompt({ title: t('unifiedWriting.insertChapter'), create: title => ({ kind: 'insertChapter', title, beforeChapterGuid: null, actName: [...state.chapters].sort((a, b) => a.order - b.order).at(-1)?.act || null, initialSceneTitle: t('writing.sceneName', { number: 1 }) }) })}><Plus />{t('unifiedWriting.insertChapter')}</button>
     </div>
     {model.error && <p role="alert">{writingErrorMessage(model.error)}</p>}
     {rows.map(row => <div key={row.key} inert={model.busy} className={`structure-row structure-${row.kind}-row`} data-drop={model.over?.key === row.key ? model.over.position : undefined} {...model.dragProps(row)}>
@@ -108,7 +108,7 @@ function StructureRowView({ row, state, model }: { row: StructureRow; state: Pla
     const before = row.kind === 'act' ? state.acts.slice(index + 1).flatMap(act => act.chapterGuids)[0] ?? null : row.chapter.guid
     const actName = row.kind === 'act' ? row.act.name : row.chapter.act || null
     model.setPrompt({ title: `${t('unifiedWriting.insertChapter')} · ${actName ?? t('structure.unassigned')}`,
-      create: title => ({ kind: 'insertChapter', title, beforeChapterGuid: before, actName }) })
+      create: title => ({ kind: 'insertChapter', title, beforeChapterGuid: before, actName, initialSceneTitle: t('writing.sceneName', { number: 1 }) }) })
   }
   if (row.kind === 'act') return <header className="structure-act">
     {row.act.name && <GripVertical aria-hidden="true" />}

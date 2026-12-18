@@ -43,6 +43,18 @@ export function createEditorProofingMessages(context: EditorHandlerContext): Edi
         editorRef.current?.setSpellCheck(enabled)
       })
     },
+    disableGrammarRule: (message) => {
+      const ruleId = String(message.ruleId ?? '').trim()
+      if (!ruleId) return
+      const current = useSettingsStore.getState().view?.global.grammarCheckDisabledRules
+      const list = Array.isArray(current)
+        ? current.filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0)
+        : []
+      if (list.some((rule) => rule.toLowerCase() === ruleId.toLowerCase())) return
+      void useSettingsStore.getState().update('global', {
+        grammarCheckDisabledRules: [...list, ruleId]
+      })
+    },
     readabilityRequest: (message) => {
       const editor = editorRef.current
       if (!editor) return

@@ -10,6 +10,11 @@ import {
 import { readFileSync } from 'node:fs'
 import { writeFile } from 'node:fs/promises'
 import { dirname, extname, join, normalize } from 'node:path'
+import {
+  getLastDialogDirectory,
+  rememberDialogDirectory,
+  resolveSaveDefaultPath
+} from './dialog-paths'
 import { currentProjectRoot } from './protocols'
 import { saveBookmark, beginAccess, endAccess } from './mac-bookmarks'
 import {
@@ -20,6 +25,10 @@ import {
 import { isAllowedExternalUrl, resolveAllowedLocalPath } from './window-security'
 
 const pickedExternalFolders = new Set<string>()
+
+function dialogPathsStoreFile(): string {
+  return join(process.env.NOVALIST_SETTINGS_DIR ?? app.getPath('userData'), 'dialog-paths.json')
+}
 
 function configuredBackupFolder(): string | null {
   try {
@@ -177,8 +186,10 @@ function registerFilePicker(): void {
       if (mode === 'manuscript' && extensions.length === 0) return null
 
       const win = BrowserWindow.fromWebContents(event.sender)
+      const defaultPath = getLastDialogDirectory(dialogPathsStoreFile(), 'file')
       const result = await dialog.showOpenDialog(win!, {
         title,
+        defaultPath,
         properties: mode === 'manuscript' ? manuscriptPickerProperties() : ['openFile'],
         // Captures the package-wide grant when a sandboxed Mac selects a .scriv
         // package or a suffixless Scrivenix project directory.
@@ -191,6 +202,7 @@ function registerFilePicker(): void {
       if (result.canceled || result.filePaths.length === 0) return null
 
       const picked = result.filePaths[0]
+      rememberDialogDirectory(dialogPathsStoreFile(), 'file', dirname(picked))
       if (mode !== 'manuscript' || !isSandboxedMas) return picked
 
       return stagePickedManuscript(picked, win, scrivenerAccessTitle)
@@ -314,8 +326,10 @@ export function registerDialogHandlers(): void {
 
   ipcMain.handle('novalist:pick-folder', async (event, title: string) => {
     const win = BrowserWindow.fromWebContents(event.sender)
+    const defaultPath = getLastDialogDirectory(dialogPathsStoreFile(), 'folder')
     const result = await dialog.showOpenDialog(win!, {
       title,
+      defaultPath,
       properties: ['openDirectory', 'createDirectory'],
       // Only has effect in the Mac App Store build; ignored elsewhere. Lets us
       // reopen this folder on a later launch under the sandbox.
@@ -323,6 +337,9 @@ export function registerDialogHandlers(): void {
     })
     if (result.canceled || result.filePaths.length === 0) return null
     const picked = result.filePaths[0]
+    // Reopen beside the chosen folder, where its siblings (other projects, other
+    // backup targets) live, instead of inside it.
+    rememberDialogDirectory(dialogPathsStoreFile(), 'folder', dirname(picked))
     pickedExternalFolders.add(picked)
     saveBookmark(picked, result.bookmarks?.[0])
     return picked
@@ -342,8 +359,13 @@ export function registerDialogHandlers(): void {
 
   ipcMain.handle('novalist:save-file', async (event, defaultName: string) => {
     const win = BrowserWindow.fromWebContents(event.sender)
-    const result = await dialog.showSaveDialog(win!, { defaultPath: defaultName })
-    return result.canceled ? null : result.filePath
+    const storeFile = dialogPathsStoreFile()
+    const result = await dialog.showSaveDialog(win!, {
+      defaultPath: resolveSaveDefaultPath(storeFile, defaultName)
+    })
+    if (result.canceled || !result.filePath) return null
+    rememberDialogDirectory(storeFile, 'save', dirname(result.filePath))
+    return result.filePath
   })
 
   registerCaptureHandler()

@@ -109,7 +109,7 @@ test('chapter boundaries append scenes to the preceding chapter and inherit its 
   f.w.events = []
   await f.app.click(f.button('b1', 'chapter'))
   await f.app.click([...f.w.document.querySelectorAll('button')].find(button => button.textContent === 'Create chapter'))
-  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'b', actName: 'Act one' })
+  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'b', actName: 'Act one', initialSceneTitle: 'Scene 1' })
 })
 
 for (const leading of [false, true]) test(`a ${leading ? 'leading' : 'middle'} empty chapter retains its following insertion boundary`, async t => {
@@ -127,7 +127,7 @@ for (const leading of [false, true]) test(`a ${leading ? 'leading' : 'middle'} e
   await f.app.click(f.button('after1', 'chapter'))
   await f.app.click([...f.w.document.querySelectorAll('button')].find(button => button.textContent === 'Create chapter'))
   assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1],
-    { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'after', actName: 'Empty act' })
+    { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'after', actName: 'Empty act', initialSceneTitle: 'Scene 1' })
 })
 
 for (const options of [{ limited: true }, { scope: 'chapter' }]) test(`empty chapters outside a ${options.limited ? 'filtered run' : 'chapter scope'} do not add insertion controls`, async t => {
@@ -169,7 +169,7 @@ test('end of a chapter scope inserts its next chapter before the existing follow
   assert.ok(f.button('end', 'chapter'))
   await f.app.click(f.button('end', 'chapter'))
   await f.app.click([...f.w.document.querySelectorAll('button')].find(button => button.textContent === 'Create chapter'))
-  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'b', actName: 'Act one' })
+  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: 'b', actName: 'Act one', initialSceneTitle: 'Scene 1' })
 })
 
 test('an empty manuscript still offers its first chapter without an invalid scene destination', async t => {
@@ -178,5 +178,5 @@ test('an empty manuscript still offers its first chapter without an invalid scen
   assert.ok(f.button('end', 'chapter'))
   await f.app.click(f.button('end', 'chapter'))
   await f.app.click([...f.w.document.querySelectorAll('button')].find(button => button.textContent === 'Create chapter'))
-  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: null, actName: null })
+  assert.deepEqual(f.plainEvents().find(event => event[0] === 'execute')[1], { kind: 'insertChapter', title: 'New chapter', beforeChapterGuid: null, actName: null, initialSceneTitle: 'Scene 1' })
 })

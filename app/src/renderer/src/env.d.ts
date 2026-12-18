@@ -174,6 +174,8 @@ interface Window {
     onSceneNotesDockRequest?(handler: () => void): () => void
     onSceneNotesRelease?(handler: () => Promise<void>): () => void
     pinSceneNotes?(pinned: boolean): Promise<void>
+    openHelpWindow?(target?: { file?: string; anchor?: string; query?: string }): Promise<boolean>
+    onHelpNavigate?(handler: (target: { file?: string; anchor?: string; query?: string }) => void): () => void
     onSceneNotesState?(handler: (state: import('../../shared/sceneNotesProtocol').SceneNotesWindowState) => void): () => void
     checkAppUpdate(): Promise<AppUpdate | null>
     hasDetachedPanes(): Promise<boolean>

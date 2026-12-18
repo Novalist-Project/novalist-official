@@ -90,7 +90,7 @@ test('continuous editor follows the approved document hierarchy and compact scen
   await page.screenshot({ path: testInfo.outputPath('editor-desktop.png') })
   await page.locator('.writing-structure-action').first().click()
   await page.locator('.writing-structure-action').last().click()
-  expect(await page.evaluate('window.structures')).toEqual(['sceneBreak', 'chapterHeading'])
+  expect(await page.evaluate('window.structures')).toEqual(['sceneBreak', 'insertChapter'])
 })
 
 test('German synopsis controls keep UI sizing with large prose and dimming', async ({ page }, testInfo) => {

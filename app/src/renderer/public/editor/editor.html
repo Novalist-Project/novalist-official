@@ -255,13 +255,50 @@ body.dim-others #editor > .nv-page > .nv-focus-block { opacity: 1; }
 #grammar-popup .gp-suggestion:hover {
     background: color-mix(in srgb, var(--fg) 25%, transparent 75%);
 }
-#grammar-popup .gp-dismiss {
+#grammar-popup .gp-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-top: 6px;
+}
+#grammar-popup .gp-dismiss,
+#grammar-popup .gp-disable-rule {
     font-size: var(--chrome-font-sm);
-    opacity: 0.5;
+    opacity: 0.6;
     cursor: pointer;
 }
-#grammar-popup .gp-dismiss:hover { opacity: 0.8; }
+#grammar-popup .gp-dismiss:hover,
+#grammar-popup .gp-disable-rule:hover { opacity: 0.9; }
+
+/* Inline suggestion popover */
+#suggestion-popup {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    background: color-mix(in srgb, var(--bg) 95%, white 5%);
+    border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent 80%);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: var(--chrome-font-sm);
+    color: var(--fg);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    gap: 8px;
+    align-items: center;
+}
+#suggestion-popup.visible { display: flex; }
+#suggestion-popup .sp-meta { opacity: 0.8; margin-inline-end: 4px; }
+#suggestion-popup button {
+    background: color-mix(in srgb, var(--fg) 12%, transparent 88%);
+    border: 1px solid color-mix(in srgb, var(--fg) 20%, transparent 80%);
+    border-radius: 4px;
+    padding: 3px 8px;
+    color: var(--fg);
+    cursor: pointer;
+    font-size: var(--chrome-font-sm);
+}
+#suggestion-popup button:hover {
+    background: color-mix(in srgb, var(--fg) 24%, transparent 76%);
+}
 
 /* Custom context menu */
 #context-menu {
@@ -867,7 +904,15 @@ body.proofing-status-hosted #grammar-status-bar { display: none; }
 <div id="grammar-popup">
     <div class="gp-message"></div>
     <div class="gp-suggestions"></div>
-    <div class="gp-dismiss">Dismiss</div>
+    <div class="gp-actions">
+        <div class="gp-dismiss">Dismiss</div>
+        <div class="gp-disable-rule" hidden>Disable this rule</div>
+    </div>
+</div>
+<div id="suggestion-popup" role="dialog" aria-label="Suggestion">
+    <span class="sp-meta"></span>
+    <button type="button" class="sp-accept">Accept</button>
+    <button type="button" class="sp-reject">Reject</button>
 </div>
 <div id="context-menu"></div>
 <!-- placement-container: selectionToolbar -->

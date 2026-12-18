@@ -67,11 +67,20 @@ export function toChromiumLocale(tag: string): string {
 export function supportedLanguages(requested: string[], available: string[]): string[] {
   // macOS uses the system checker and reports no list; everything is allowed
   // through and the OS decides.
-  if (available.length === 0) return requested
+  if (available.length === 0) return requested.map(toChromiumLocale)
   const lookup = new Map(available.map((tag) => [tag.toLowerCase(), tag]))
   const kept: string[] = []
-  for (const tag of requested) {
-    const hit = lookup.get(tag.toLowerCase())
+  for (const raw of requested) {
+    const trimmed = raw.trim()
+    if (!trimmed) continue
+    const lower = trimmed.toLowerCase()
+    // Try the exact tag first (Linux/Windows Chromium ships bare tags such as
+    // "nl" rather than "nl-NL"), then the default regional expansion, then the
+    // base language family if the writer picked a regional tag Chromium exposes
+    // without a region suffix.
+    const expanded = toChromiumLocale(trimmed).toLowerCase()
+    const base = lower.split('-')[0]
+    const hit = lookup.get(lower) ?? lookup.get(expanded) ?? lookup.get(base)
     if (hit && !kept.includes(hit)) kept.push(hit)
   }
   return kept
@@ -88,8 +97,7 @@ export function applySpellCheck(enabled: boolean, languages: string[], words: st
   }
 
   ses.setSpellCheckerEnabled(true)
-  const wanted = languages.map(toChromiumLocale)
-  const usable = supportedLanguages(wanted, ses.availableSpellCheckerLanguages)
+  const usable = supportedLanguages(languages, ses.availableSpellCheckerLanguages)
   if (usable.length > 0) ses.setSpellCheckerLanguages(usable)
 
   for (const word of words) ses.addWordToSpellCheckerDictionary(word)

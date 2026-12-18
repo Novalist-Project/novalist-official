@@ -172,11 +172,132 @@ function selectDeletionTarget(event) {
     return !sel.getRangeAt(0).collapsed;
 }
 
+/** Resolves one tracked suggestion in the live DOM (accept or reject) and notifies input. */
+function resolveSuggestionInDom(changeId, accept) {
+    if (!changeId) return false;
+    const root = window.getWritingServiceRoot?.() || window.NovalistEditorState.editor;
+    const selector = '[data-nl-change="' + CSS.escape(changeId) + '"]';
+    const nodes = Array.from(root.querySelectorAll(selector));
+    if (nodes.length === 0) return false;
+    const savedSelection = window.captureProofingSelection?.();
+    for (const node of nodes) {
+        const tag = node.tagName.toLowerCase();
+        const keepText = (tag === 'ins' && accept) || (tag === 'del' && !accept);
+        const parent = node.parentNode;
+        if (!parent) continue;
+        if (keepText) {
+            while (node.firstChild) parent.insertBefore(node.firstChild, node);
+            parent.removeChild(node);
+        } else {
+            parent.removeChild(node);
+        }
+    }
+    root.normalize();
+    window.restoreProofingSelection?.(savedSelection);
+    window.hideSuggestionPopup?.();
+    window.NovalistEditorState.editor.dispatchEvent(new Event('input'));
+    return true;
+}
+
+/**
+ * Unwraps <ins> or <del> tracked-suggestion tags intersecting the current
+ * selection when the user clears underline/strikethrough outside Suggestion Mode.
+ */
+function unwrapSuggestionsInSelection(tagName) {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const range = sel.getRangeAt(0);
+    const root = window.getWritingServiceRoot?.() || window.NovalistEditorState.editor;
+    if (!root.contains(range.startContainer) && !root.contains(range.endContainer)) return false;
+    const selector = tagName + '[data-nl-change]';
+    const matches = new Set();
+    const collect = (node) => {
+        const el = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+        const found = el?.closest?.(selector);
+        if (found && root.contains(found)) matches.add(found);
+    };
+    collect(range.startContainer);
+    collect(range.endContainer);
+    if (!range.collapsed) {
+        for (const el of root.querySelectorAll(selector)) {
+            if (range.intersectsNode(el)) matches.add(el);
+        }
+    }
+    if (matches.size === 0) return false;
+    const savedSelection = window.captureProofingSelection?.();
+    for (const el of matches) {
+        const parent = el.parentNode;
+        if (!parent) continue;
+        while (el.firstChild) parent.insertBefore(el.firstChild, el);
+        parent.removeChild(el);
+    }
+    root.normalize();
+    window.restoreProofingSelection?.(savedSelection);
+    window.hideSuggestionPopup?.();
+    return true;
+}
+
+/**
+ * Outside Suggestion Mode, typing at the edge of an <ins> or <del> must write
+ * plain prose beside it. Moving the caret alone is not enough: Chromium
+ * canonicalizes a position just after an inline element back into it and the
+ * keystroke would extend the suggestion. With {@code text}, the text is inserted
+ * as its own node outside the mark and the caret placed after it; without, the
+ * caret is only moved (paste and paragraph breaks keep their native handling).
+ * Returns true when it acted.
+ */
+function breakOutOfSuggestionAtCaret(text) {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return false;
+    const range = sel.getRangeAt(0);
+    const el = range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? range.startContainer
+        : range.startContainer.parentElement;
+    const mark = el?.closest?.('ins[data-nl-change], del[data-nl-change]');
+    if (!mark || !mark.parentNode) return false;
+
+    const before = document.createRange();
+    before.selectNodeContents(mark);
+    before.setEnd(range.startContainer, range.startOffset);
+    const atStart = before.toString().length === 0;
+
+    const after = document.createRange();
+    after.selectNodeContents(mark);
+    after.setStart(range.startContainer, range.startOffset);
+    const atEnd = after.toString().length === 0;
+
+    if (!atStart && !atEnd) return false;
+    const nextRange = document.createRange();
+    if (text) {
+        const neighbour = atEnd ? mark.nextSibling : mark.previousSibling;
+        if (neighbour && neighbour.nodeType === Node.TEXT_NODE) {
+            const at = atEnd ? 0 : neighbour.length;
+            neighbour.insertData(at, text);
+            nextRange.setStart(neighbour, at + text.length);
+        } else {
+            const node = document.createTextNode(text);
+            mark.parentNode.insertBefore(node, atEnd ? mark.nextSibling : mark);
+            nextRange.setStart(node, text.length);
+        }
+    } else if (atEnd) {
+        nextRange.setStartAfter(mark);
+    } else {
+        nextRange.setStartBefore(mark);
+    }
+    nextRange.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(nextRange);
+    return true;
+}
+
 Object.assign(window, {
     newChangeId,
     suggestionAttributes,
     currentInsertion,
     insertSuggested,
     markSelectionDeleted,
-    selectDeletionTarget
+    selectDeletionTarget,
+    resolveSuggestionInDom,
+    unwrapSuggestionsInSelection,
+    breakOutOfSuggestionAtCaret
 });

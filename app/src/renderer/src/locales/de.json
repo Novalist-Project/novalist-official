@@ -1090,7 +1090,11 @@
     "narrationPrepare": "Vorbereiten",
     "narrationPrepareWithSize": "Vorbereiten ({{size}} GB Download)",
     "narrationWhereDesc": "Besetzung, Stimmen je Figur und Regieanweisungen je Zeile finden Sie in der Ansicht Vertonung.",
-    "narrationOpen": "Vertonung öffnen"
+    "narrationOpen": "Vertonung öffnen",
+    "grammarCheckDisabledRules": "Deaktivierte Regeln",
+    "grammarCheckDisabledRulesDesc": "Regeln, die über einen Korrekturvorschlag ausgeschaltet wurden. Sie bleiben in allen Projekten aus, bis sie hier wieder eingeschaltet werden.",
+    "grammarCheckClearDisabledRules": "Alle wieder einschalten",
+    "grammarCheckEnableRule": "{{rule}} wieder einschalten"
   },
   "hotkeys": {
     "searchPlaceholder": "Tastenkürzel filtern...",
@@ -1527,7 +1531,8 @@
       "groupCodex": "Kodex",
       "noSuggestions": "Keine Vorschläge",
       "auditionLine": "Diese Zeile anhören",
-      "dismiss": "Ignorieren"
+      "dismiss": "Ignorieren",
+      "disableRule": "Diese Regel deaktivieren"
     },
     "linkPrompt": "Link-Adresse (leer lassen, um den Link zu entfernen)",
     "contextMenu.insertImage": "Bild einfügen"
@@ -2188,7 +2193,14 @@
     "fileInto": "In Sammlung ablegen …",
     "retag": "Schlagwörter …",
     "collectionPrompt": "In welche Sammlung gehört das Bild? Leer lassen für keine.",
-    "tagsPrompt": "Schlagwörter, durch Kommas getrennt."
+    "tagsPrompt": "Schlagwörter, durch Kommas getrennt.",
+    "delete": "Löschen",
+    "deleteNamed": "{{name}} löschen",
+    "deleteTitle": "Bild löschen",
+    "deleteConfirm": "{{name}} aus dem Projekt löschen? Die Datei wird von der Festplatte gelöscht.",
+    "deleteInUse": "Noch an {{count}} Stellen verwendet. Diese Verweise zeigen danach auf ein fehlendes Bild.",
+    "deleteInUse_one": "Noch an {{count}} Stelle verwendet. Dieser Verweis zeigt danach auf ein fehlendes Bild.",
+    "deleteInUse_other": "Noch an {{count}} Stellen verwendet. Diese Verweise zeigen danach auf ein fehlendes Bild."
   },
   "git": {
     "title": "Versionskontrolle",
@@ -3997,7 +4009,13 @@
     "acceptAll": "Alle übernehmen",
     "rejectAll": "Alle ablehnen",
     "mode": "Änderungen vorschlagen statt ändern",
-    "showInText": "Im Text zeigen"
+    "showInText": "Im Text zeigen",
+    "review": "Prüfen",
+    "inserted": "Vorgeschlagene Einfügung",
+    "deleted": "Vorgeschlagene Streichung",
+    "pendingCount": "{{count}} Änderungsvorschläge in dieser Szene",
+    "pendingCount_one": "{{count}} Änderungsvorschlag in dieser Szene",
+    "pendingCount_other": "{{count}} Änderungsvorschläge in dieser Szene"
   },
   "scene": {
     "makeInactive": "Aus dem Buch nehmen",

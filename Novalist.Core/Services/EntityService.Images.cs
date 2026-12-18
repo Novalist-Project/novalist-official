@@ -114,6 +114,126 @@ public partial class EntityService
         return Path.GetRelativePath(projectRoot, full).Replace('\\', '/');
     }
 
+    /// <summary>
+    /// Deletes an image stored inside the active book's image folder or the
+    /// project's World Bible image folder. Refuses any path outside those
+    /// directories or without an allowed image extension.
+    /// </summary>
+    public async Task<bool> DeleteImageAsync(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            throw new ArgumentException("Image path is required.", nameof(relativePath));
+
+        var segments = relativePath.Replace('\\', '/').Split('/');
+        if (Path.IsPathRooted(relativePath) || segments.Any(segment => segment is "" or "." or ".."))
+            throw new InvalidOperationException("Expected a gallery-relative image path.");
+
+        var (projectRoot, resolvedPath) = ResolveImagePath(relativePath);
+        var fullPath = Path.GetFullPath(resolvedPath);
+        var ext = Path.GetExtension(fullPath).ToLowerInvariant();
+        if (!ImageExtensions.Contains(ext))
+            throw new InvalidOperationException("Target path is not an image file.");
+
+        var allowedRoots = new List<string> { Path.GetFullPath(Path.Combine(BookRoot, Book.ImageFolder)) };
+        if (WorldBibleRoot != null)
+            allowedRoots.Add(Path.GetFullPath(Path.Combine(WorldBibleRoot, Project.ImageFolder)));
+
+        var insideAllowed = allowedRoots.Any(root =>
+        {
+            var prefix = Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar;
+            return fullPath.StartsWith(prefix, ImagePathComparison);
+        });
+        if (!insideAllowed)
+            throw new InvalidOperationException("Image path must remain inside the project image folder.");
+
+        if (_files.UsesPhysicalPaths)
+            WritingOperationJournal.RequirePhysicalPath(projectRoot, fullPath);
+
+        if (!await _files.ExistsAsync(fullPath).ConfigureAwait(false))
+            return false;
+
+        await _files.DeleteFileAsync(fullPath).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>
+    /// Finds where a gallery image is referenced across covers, Codex entries,
+    /// scenes, and maps so the UI can warn the writer before deleting it.
+    /// </summary>
+    public async Task<ImageReferenceSummary> GetImageReferencesAsync(string relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            return new ImageReferenceSummary(0, []);
+
+        var targetFull = Path.GetFullPath(ResolveImagePath(relativePath).FullPath);
+        var sources = new List<string>();
+
+        bool Matches(string? candidate)
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) return false;
+            try
+            {
+                var full = Path.GetFullPath(ResolveImagePath(candidate).FullPath);
+                return string.Equals(full, targetFull, ImagePathComparison);
+            }
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+            {
+                return false;
+            }
+        }
+
+        if (Matches(Book.CoverImage) || Matches(Book.BannerImage))
+            sources.Add(Book.Name);
+        if (Matches(Project.CoverImage) || Matches(Project.BannerImage))
+            sources.Add(Project.Name);
+
+        foreach (var character in await LoadCharactersAsync())
+            if (character.Images.Any(img => Matches(img.Path))) sources.Add(character.Name);
+        foreach (var location in await LoadLocationsAsync())
+            if (location.Images.Any(img => Matches(img.Path))) sources.Add(location.Name);
+        foreach (var item in await LoadItemsAsync())
+            if (item.Images.Any(img => Matches(img.Path))) sources.Add(item.Name);
+        foreach (var lore in await LoadLoreAsync())
+            if (lore.Images.Any(img => Matches(img.Path))) sources.Add(lore.Name);
+        foreach (var customType in GetCustomEntityTypes())
+            foreach (var entry in await LoadCustomEntitiesAsync(customType.TypeKey))
+                if (entry.Images.Any(img => Matches(img.Path))) sources.Add(entry.Name);
+
+        bool UsesImage(MapLayerNode layer) =>
+            layer.Images.Any(image => Matches(image.Path)) || layer.Children.Any(UsesImage);
+
+        var maps = new MapService(_projectService, _files);
+        foreach (var reference in Book.Maps)
+        {
+            var map = await maps.LoadMapAsync(reference.Id).ConfigureAwait(false);
+            if (map != null && (map.Layers.Any(UsesImage) || map.Pins.Any(pin => Matches(pin.IconPath))))
+                sources.Add(map.Name);
+        }
+
+        foreach (var chapter in _projectService.GetChaptersOrdered())
+        {
+            foreach (var scene in _projectService.GetScenesForChapter(chapter.Guid))
+            {
+                var html = await _projectService.ReadSceneContentAsync(chapter, scene).ConfigureAwait(false);
+                if (string.IsNullOrEmpty(html)) continue;
+                foreach (System.Text.RegularExpressions.Match match in ExportProse.ImageTagRegex().Matches(html))
+                {
+                    var src = ExportProse.HtmlAttribute(match.Groups["attrs"].Value, "src");
+                    if (Matches(System.Net.WebUtility.HtmlDecode(src)))
+                    {
+                        sources.Add(scene.Title);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return new ImageReferenceSummary(sources.Count, sources);
+    }
+
+    private static StringComparison ImagePathComparison =>
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
     private async Task<string> ComputeFileHashAsync(string filePath)
     {
         var bytes = await _files.ReadBytesAsync(filePath);
@@ -137,3 +257,5 @@ public partial class EntityService
         return candidate;
     }
 }
+
+public sealed record ImageReferenceSummary(int Count, List<string> Sources);

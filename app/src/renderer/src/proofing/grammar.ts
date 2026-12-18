@@ -8,11 +8,21 @@ export interface GrammarIssue {
   length: number
   type: 'spelling' | 'grammar' | 'style'
   replacements: string[]
+  ruleId?: string | null
+  ruleName?: string | null
+}
+
+function readDisabledRules(): string[] {
+  const raw = useSettingsStore.getState().view?.global.grammarCheckDisabledRules
+  return Array.isArray(raw)
+    ? raw.filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0)
+    : []
 }
 
 export async function checkGrammar(text: string): Promise<GrammarIssue[]> {
   const effective = useSettingsStore.getState().view?.effective
   if (!effective?.grammarCheckEnabled || !text.trim()) return []
+  const disabledRules = readDisabledRules()
   if (effective.grammarCheckProvider !== 'harper') {
     return rpc.request<GrammarIssue[]>('grammar/check', [text])
   }
@@ -26,7 +36,7 @@ export async function checkGrammar(text: string): Promise<GrammarIssue[]> {
       import('./harper'),
       loadSpellDictionary()
     ])
-    return checkHarper(text, effective.grammarCheckLanguage, words)
+    return checkHarper(text, effective.grammarCheckLanguage, words, disabledRules)
   })()
   const [issues, extra] = await Promise.all([local, extensions])
   return [...issues, ...extra]

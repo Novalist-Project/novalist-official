@@ -9,10 +9,20 @@ function showGrammarPopup(issueIndex, x, y) {
     const msgEl = window.NovalistEditorState.grammarPopup.querySelector('.gp-message');
     const sugEl = window.NovalistEditorState.grammarPopup.querySelector('.gp-suggestions');
     const dismissEl = window.NovalistEditorState.grammarPopup.querySelector('.gp-dismiss');
+    const disableRuleEl = window.NovalistEditorState.grammarPopup.querySelector('.gp-disable-rule');
 
     msgEl.textContent = issue.message || 'Issue detected';
     if (dismissEl) {
         dismissEl.textContent = window.NovalistEditorState.contextMenuLabels?.dismiss || 'Dismiss';
+    }
+    if (disableRuleEl) {
+        if (issue.ruleId) {
+            disableRuleEl.hidden = false;
+            disableRuleEl.textContent = window.NovalistEditorState.contextMenuLabels?.disableRule || 'Disable this rule';
+            disableRuleEl.title = issue.ruleName ? `${issue.ruleName} (${issue.ruleId})` : issue.ruleId;
+        } else {
+            disableRuleEl.hidden = true;
+        }
     }
     sugEl.innerHTML = '';
 
@@ -97,16 +107,46 @@ function grammarIssueKey(issue) {
     return JSON.stringify([issue.offset, issue.length, issue.type, issue.message]);
 }
 
+function dismissedGrammarRuleKey(issue, text) {
+    return JSON.stringify([issue.type || '', issue.ruleId || '', issue.message || '', (text || issue.text || '').toLowerCase()]);
+}
+
+function isDismissedGrammarIssue(issue, flaggedText) {
+    const dismissed = window.NovalistEditorState.dismissedGrammarIssues;
+    return dismissed.has(grammarIssueKey(issue))
+        || dismissed.has(dismissedGrammarRuleKey(issue, flaggedText));
+}
+
 function dismissGrammarIssue() {
     const state = window.NovalistEditorState;
     const index = state.grammarPopup.dataset.issueIndex;
     const issue = state.grammarIssues[index];
     if (!issue) return;
     state.dismissedGrammarIssues.set(grammarIssueKey(issue), issue);
+    state.dismissedGrammarIssues.set(dismissedGrammarRuleKey(issue, issue.text), issue);
     state.grammarIssues.splice(Number(index), 1);
     hideGrammarPopup();
     window.applyGrammarHighlights();
     window.updateGrammarStatusBar();
+}
+
+function disableGrammarRule(ruleId, ruleName) {
+    const state = window.NovalistEditorState;
+    let targetRuleId = ruleId;
+    let targetRuleName = ruleName;
+    if (!targetRuleId) {
+        const index = state.grammarPopup.dataset.issueIndex;
+        const issue = state.grammarIssues[index];
+        if (!issue?.ruleId) return;
+        targetRuleId = issue.ruleId;
+        targetRuleName = issue.ruleName || '';
+    }
+    const lower = targetRuleId.toLowerCase();
+    state.grammarIssues = state.grammarIssues.filter(item => (item.ruleId || '').toLowerCase() !== lower);
+    hideGrammarPopup();
+    window.applyGrammarHighlights();
+    window.updateGrammarStatusBar();
+    window.sendMessage({ type: 'disableGrammarRule', ruleId: targetRuleId, ruleName: targetRuleName || '' });
 }
 
 function applyGrammarSuggestion(issueIndex, replacement) {
@@ -202,7 +242,9 @@ Object.assign(window, {
     captureGrammarPopup,
     restoreGrammarPopup,
     grammarIssueKey,
+    isDismissedGrammarIssue,
     dismissGrammarIssue,
+    disableGrammarRule,
     applyGrammarSuggestion,
     grammarIssueRange,
     replaceProofingRange,

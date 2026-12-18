@@ -123,8 +123,8 @@ From the left:
 - **Project name** — double-click it to rename the project.
 - **Book selector** — a dropdown listing the project's books. Pick one to switch; the last entry, **New Book**, creates one. See [Projects & Books](03-projects-and-books.md).
 - **Draft selector** — the active book's drafts, with **New draft** at the end, plus **Compare drafts** and **Delete draft** in a wide window.
-- **+ Chapter** and **+ Scene** — create a chapter, or a scene in the chapter of the open scene.
-- **Find** — opens [Find & Replace](21-find-replace.md) (`Ctrl+Shift+F`), in a wide window.
+- **+ Chapter** and **+ Scene** — create a chapter, or a scene in the chapter of the open scene. A new chapter comes right after the chapter you are in and starts with one empty scene; no existing scene moves.
+- **Find** — opens [Find & Replace](21-find-replace.md) (`Ctrl+F`), in a wide window.
 - **More** — always present, and the home for the project commands that do not have a button: **Clean up the manuscript**, **Rename project**, and, as the window narrows, whichever of the above have folded into it.
 
 The panel toggles, the pane split and close buttons, the layouts dropdown and the Snapshots button are **no longer on the toolbar**. Showing a panel or splitting the window shapes the application, so it is in the **View** menu; a snapshot is of the scene in front of you, so it is on the [writing bar](05-editor.md#the-writing-bar).
@@ -270,7 +270,7 @@ About belongs to no mode, so it is reachable with nothing open. See [About](44-a
 
 ## In-app help
 
-**Help → User manual**, or the manual entry in the command palette, opens this manual inside the app. Give the command a shortcut of your own in Settings → Keyboard shortcuts if you want one.
+**Help → User manual**, `F1`, or the manual entry in the command palette opens this manual. On the desktop it opens in a **window of its own**: move it beside the manuscript or onto a second monitor and keep writing while you read. The window remembers its size and position, and asking for help again while it is open brings it forward at the new place rather than opening a second one. On mobile the manual opens over the app.
 
 It opens **where you are**. On the Timeline it opens the Timeline page; in the Codex, the Codex page; in Settings, the page for the section you have open; in About, this page's About section. A link that points at a particular section arrives at that section rather than at the top of the page, so "read more about typewriter scrolling" lands on typewriter scrolling.
 

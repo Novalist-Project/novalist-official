@@ -35,6 +35,11 @@ public sealed class GrammarCheckService
     public string? MotherTongue { get; set; }
 
     /// <summary>
+    /// Optional rule IDs to silence on LanguageTool requests (e.g. "WHITESPACE_RULE").
+    /// </summary>
+    public IReadOnlyList<string> DisabledRules { get; set; } = [];
+
+    /// <summary>
     /// True when we've validated that the configured credentials are accepted by
     /// the LanguageTool Cloud endpoint and premium checks are available.
     /// </summary>
@@ -85,6 +90,12 @@ public sealed class GrammarCheckService
             formFields["level"] = "picky";
         if (!string.IsNullOrWhiteSpace(MotherTongue))
             formFields["motherTongue"] = MotherTongue;
+        var disabled = DisabledRules
+            .Where(rule => !string.IsNullOrWhiteSpace(rule))
+            .Select(rule => rule.Trim())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (disabled.Count > 0)
+            formFields["disabledRules"] = string.Join(",", disabled);
 
         var content = new FormUrlEncodedContent(formFields);
 
@@ -122,7 +133,9 @@ public sealed class GrammarCheckService
             return [];
 
         var json = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-        return ParseResponse(json);
+        var parsed = ParseResponse(json);
+        parsed.RemoveAll(issue => issue.RuleId != null && disabled.Contains(issue.RuleId));
+        return parsed;
     }
 
     /// <summary>
@@ -224,11 +237,19 @@ public sealed class GrammarCheckService
                 var length = match.GetProperty("length").GetInt32();
 
                 var categoryId = string.Empty;
-                if (match.TryGetProperty("rule", out var rule) &&
-                    rule.TryGetProperty("category", out var category) &&
-                    category.TryGetProperty("id", out var catId))
+                string? ruleId = null;
+                string? ruleName = null;
+                if (match.TryGetProperty("rule", out var rule))
                 {
-                    categoryId = catId.GetString() ?? string.Empty;
+                    if (rule.TryGetProperty("id", out var idEl))
+                        ruleId = idEl.GetString();
+                    if (rule.TryGetProperty("description", out var descEl))
+                        ruleName = descEl.GetString();
+                    if (rule.TryGetProperty("category", out var category) &&
+                        category.TryGetProperty("id", out var catId))
+                    {
+                        categoryId = catId.GetString() ?? string.Empty;
+                    }
                 }
 
                 var issueType = categoryId switch
@@ -261,7 +282,9 @@ public sealed class GrammarCheckService
                     Offset = offset,
                     Length = length,
                     Type = issueType,
-                    Replacements = replacements
+                    Replacements = replacements,
+                    RuleId = ruleId,
+                    RuleName = ruleName
                 });
             }
         }
@@ -369,6 +392,8 @@ public sealed class GrammarIssue
     public int Length { get; init; }
     public GrammarIssueType Type { get; init; }
     public List<string> Replacements { get; init; } = [];
+    public string? RuleId { get; init; }
+    public string? RuleName { get; init; }
 }
 
 /// <summary>

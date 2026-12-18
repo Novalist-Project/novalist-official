@@ -1254,7 +1254,11 @@
     "narrationPrepare": "准备",
     "narrationPrepareWithSize": "准备（需下载 {{size}} GB）",
     "narrationWhereDesc": "选角、每个角色的声音以及每行的表演指示，都在“旁白”视图中。",
-    "narrationOpen": "打开旁白"
+    "narrationOpen": "打开旁白",
+    "grammarCheckDisabledRules": "已停用的规则",
+    "grammarCheckDisabledRulesDesc": "从校对建议中关闭的规则。它们在所有项目中保持关闭，直到在此重新启用。",
+    "grammarCheckClearDisabledRules": "全部重新启用",
+    "grammarCheckEnableRule": "重新启用 {{rule}}"
   },
   "hotkeys": {
     "searchPlaceholder": "筛选快捷键...",
@@ -2104,7 +2108,8 @@
       "groupCodex": "档案",
       "noSuggestions": "无建议",
       "auditionLine": "试听这一行",
-      "dismiss": "忽略"
+      "dismiss": "忽略",
+      "disableRule": "停用此规则"
     },
     "linkPrompt": "链接地址（留空则移除链接）",
     "contextMenu.insertImage": "插入图片"
@@ -2628,7 +2633,14 @@
     "fileInto": "归入合集…",
     "retag": "标签…",
     "collectionPrompt": "这张图片属于哪个合集？留空表示不归入任何合集。",
-    "tagsPrompt": "标签，用逗号分隔。"
+    "tagsPrompt": "标签，用逗号分隔。",
+    "delete": "删除",
+    "deleteNamed": "删除 {{name}}",
+    "deleteTitle": "删除图片",
+    "deleteConfirm": "要从项目中删除 {{name}} 吗？该文件将从磁盘中删除。",
+    "deleteInUse": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。",
+    "deleteInUse_one": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。",
+    "deleteInUse_other": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。"
   },
   "git": {
     "title": "版本控制",
@@ -4031,7 +4043,13 @@
     "acceptAll": "全部接受",
     "rejectAll": "全部拒绝",
     "mode": "提出建议而非直接修改",
-    "showInText": "在正文中显示"
+    "showInText": "在正文中显示",
+    "review": "审阅",
+    "inserted": "建议插入",
+    "deleted": "建议删除",
+    "pendingCount": "本场景有 {{count}} 条修订建议",
+    "pendingCount_one": "本场景有 {{count}} 条修订建议",
+    "pendingCount_other": "本场景有 {{count}} 条修订建议"
   },
   "scene": {
     "makeInactive": "移出正文",

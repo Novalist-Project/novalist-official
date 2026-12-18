@@ -45,8 +45,9 @@ window.NovalistEditorState.editor.addEventListener('click', (e) => {
     }
 });
 
-// Dismiss button
+// Dismiss & disable-rule buttons
 grammarPopup.querySelector('.gp-dismiss').addEventListener('click', window.dismissGrammarIssue);
+grammarPopup.querySelector('.gp-disable-rule')?.addEventListener('click', () => window.disableGrammarRule());
 
 // Hide popup on scroll or outside click
 window.NovalistEditorState.wrapper.addEventListener('scroll', () => window.hideGrammarPopup(true));

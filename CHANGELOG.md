@@ -21,7 +21,27 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Help in its own window** — Help → User manual, `F1` and the command palette now open the manual in a separate window on the desktop. Move it beside the manuscript or onto another monitor and keep writing; it remembers its size and place, and asking for help again brings it forward at the page for what you are looking at.
+- **Delete images from the Gallery** — every picture has a Delete button, also in the lightbox and the right-click menu. Novalist asks first and, when the picture is still used by a Codex entry, a cover or banner, a scene or a map, says where.
+- **Disable a proofing rule** — **Disable this rule** on an underlined passage turns that grammar or style rule off in every project. Settings → Writing assistance lists the rules you turned off so you can turn them back on.
+- **Answer suggested edits in the text** — click a suggested addition or cut, or right-click it, to accept or reject just that edit. While the open scene still holds suggestions, the bar under the writing bar offers **Take all**, **Turn all down** and **Review**, also after you leave suggestion mode.
+
+### Changed
+
+- Find & Replace opens with `Ctrl+F` (`Cmd+F` on macOS). `Ctrl+Shift+F` keeps working unless you have given it to another command.
+- A new chapter's first scene is called "Scene 1", in your interface language, instead of repeating the chapter's name.
+- With spelling dictionaries from more than one language ticked, LanguageTool no longer adds spelling marks of its own, since it checks one language at a time and flagged every word of the other. The spell checker, which knows all the ticked languages, handles spelling; LanguageTool still checks grammar and style.
+
+### Fixed
+
+- **+ Chapter** pressed while writing moved the scene you were in, with its text, into the new chapter and left an empty scene named "(2)" behind. It now adds an empty chapter after the current one and leaves every scene where it was.
+- Typing or deleting inside a word underlined by the grammar check could move the caret to the end of the word.
+- Correcting the last letters of an underlined word carried the wavy underline onto the newly typed text.
+- On Windows and Linux, a spelling dictionary picked by its bare language code, such as Dutch, could fail to load, so writing in more than one language flagged words of that language and offered wrong or no corrections.
+- After leaving suggestion mode, suggested additions and cuts stayed underlined or struck through and could not be cleared with Underline or Strikethrough, and typing next to one extended it.
+- File and folder pickers did not open in the folder you used last, notably on Linux.
 
 ---
 

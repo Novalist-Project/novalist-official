@@ -72,7 +72,7 @@ For extension authors, the [Extension Guide](docs/extension-guide.md) walks thro
 - **Command palette** (`Ctrl+Shift+P`) that lists every command in the app, offers only the ones that can run right now, and shows the gesture bound to each — and any of them can be given one.
 - **A layout that follows the window** — measured from the window itself rather than the monitor, so a narrow window on a wide screen reflows properly and moving between displays of different scaling reflows again without a restart.
 - **Interface size** — scale Novalist's own interface from 75% to 150% (`Ctrl+Plus` / `Ctrl+-` / `Ctrl+0`), independently of the font your manuscript is set in, on top of the operating system's own display scaling.
-- **Help where you are** — `F1` opens the bundled manual at the page for the view or setting in front of you, and first-run guidance names one thing to try at each stop instead of describing rooms you have no reason to be in yet.
+- **Help where you are** — `F1` opens the bundled manual in its own window, at the page for the view or setting in front of you, and first-run guidance names one thing to try at each stop instead of describing rooms you have no reason to be in yet.
 - **About, in the app** — the version you are running and the version of the bundled core beside it, the release history rendered in place so "should I update" can be answered without leaving, third-party credits, and one button that copies a content-free system-information block for a support request.
 - On macOS 26+ the window uses native **Liquid Glass**, with vibrancy on older macOS; Windows and Linux render opaque themed surfaces from the same design tokens.
 
@@ -139,7 +139,7 @@ English and German **dictation** writes directly at the editor caret. Built-in s
 ### Research & assets
 
 - **Research view** — notes, links, files, images, and PDFs attached to the project with tags and search.
-- **Image Gallery** — every project image at a glance with lazy thumbnails, search, and copy-path / reveal actions.
+- **Image Gallery** — every project image at a glance with lazy thumbnails, search, collections and tags, copy-path / reveal actions, and deletion that warns you where a picture is still used.
 - Add images from file, clipboard, URL, or the existing project gallery.
 
 ### Output

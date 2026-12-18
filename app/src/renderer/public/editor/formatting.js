@@ -16,12 +16,22 @@ function toggleItalic() {
 
 function toggleUnderline() {
     window.NovalistEditorState.editor.focus({ preventScroll: true });
+    if (!window.NovalistEditorState.suggestionMode && window.unwrapSuggestionsInSelection?.('ins')) {
+        window.NovalistEditorState.editor.dispatchEvent(new Event('input'));
+        notifyFormattingChanged();
+        return;
+    }
     document.execCommand('underline', false, null);
     notifyFormattingChanged();
 }
 
 function toggleStrikethrough() {
     window.NovalistEditorState.editor.focus({ preventScroll: true });
+    if (!window.NovalistEditorState.suggestionMode && window.unwrapSuggestionsInSelection?.('del')) {
+        window.NovalistEditorState.editor.dispatchEvent(new Event('input'));
+        notifyFormattingChanged();
+        return;
+    }
     document.execCommand('strikeThrough', false, null);
     notifyFormattingChanged();
 }

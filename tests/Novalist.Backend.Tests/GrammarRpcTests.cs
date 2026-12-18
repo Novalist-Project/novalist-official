@@ -48,6 +48,31 @@ public sealed class GrammarRpcTests : IDisposable
         try { Directory.Delete(_root, true); } catch (IOException) { }
     }
 
+    [Theory]
+    [InlineData(true, "nl-NL", false)]
+    [InlineData(false, "nl-NL", true)]
+    [InlineData(true, "en-GB", true)]
+    public async Task Check_OnlySuppressesLanguageToolSpellingAcrossEnabledFamilies(bool enabled, string second, bool spelling)
+    {
+        var settings = _workspace.Settings.Settings;
+        settings.SpellCheckEnabled = enabled;
+        settings.SpellCheckLanguages = ["en-US", second];
+        settings.GrammarCheckDisabledRules = [" MUTE ", "mute", ""];
+        _handler.ResponseJson = """
+            {"matches":[
+              {"message":"Typo","offset":0,"length":3,"rule":{"category":{"id":"TYPOS"}}},
+              {"message":"Ignored","offset":0,"length":3,"rule":{"id":"MUTE"}},
+              {"message":"Grammar","offset":0,"length":3,"rule":{"id":"KEEP","description":"Visible"}}
+            ]}
+            """;
+
+        var results = await _rpc.CheckAsync("het", CancellationToken.None);
+        Assert.Contains("disabledRules=MUTE", _handler.LastRequestBody);
+        Assert.Equal(spelling, results.Any(issue => issue.Type == "spelling"));
+        Assert.Equal("Visible", Assert.Single(results, issue => issue.RuleId == "KEEP").RuleName);
+        Assert.DoesNotContain(results, issue => issue.RuleId == "MUTE");
+    }
+
     [Fact]
     public async Task Check_MapsIssues_FromLanguageToolResponse()
     {
