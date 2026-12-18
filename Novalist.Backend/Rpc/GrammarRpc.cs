@@ -27,6 +27,7 @@ public sealed class GrammarRpc
         service.Username = effective.GrammarCheckUsername;
         service.PickyMode = effective.GrammarCheckPickyMode;
         service.MotherTongue = effective.GrammarCheckMotherTongue;
+        service.DisabledRules = _workspace.Settings.Settings.GrammarCheckDisabledRules;
         return service;
     }
 
@@ -45,9 +46,23 @@ public sealed class GrammarRpc
             var language = GrammarCheckService.ResolveLanguageCode(
                 effective.AutoReplacementLanguage, effective.SpellCheckLanguages);
             var coreIssues = await service.CheckAsync(text, language, cancellationToken);
-            results.AddRange(coreIssues.Select(i => new GrammarIssueDto(
-                i.Message, i.Offset, i.Length,
-                i.Type.ToString().ToLowerInvariant(), i.Replacements.Take(5).ToArray())));
+            // LanguageTool checks one language per request. When the writer enabled
+            // multiple spelling language families (e.g. Dutch + English), the platform
+            // spell checker validates all of them simultaneously, whereas LanguageTool's
+            // single-language spelling rule flags every word from the secondary language.
+            var multiLanguageSpelling = effective.SpellCheckEnabled
+                && effective.SpellCheckLanguages
+                    .Select(tag => tag.Trim().Split('-')[0].ToLowerInvariant())
+                    .Where(family => family.Length > 0)
+                    .Distinct()
+                    .Skip(1)
+                    .Any();
+            results.AddRange(coreIssues
+                .Where(i => !multiLanguageSpelling || i.Type != GrammarIssueType.Spelling)
+                .Select(i => new GrammarIssueDto(
+                    i.Message, i.Offset, i.Length,
+                    i.Type.ToString().ToLowerInvariant(), i.Replacements.Take(5).ToArray(),
+                    i.RuleId, i.RuleName)));
         }
 
         // Merge in extension-contributed grammar issues (best-effort; matches the
@@ -115,4 +130,6 @@ public sealed record GrammarIssueDto(
     int Offset,
     int Length,
     string Type,
-    IReadOnlyList<string> Replacements);
+    IReadOnlyList<string> Replacements,
+    string? RuleId = null,
+    string? RuleName = null);

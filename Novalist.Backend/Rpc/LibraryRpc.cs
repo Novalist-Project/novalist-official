@@ -101,6 +101,23 @@ public sealed class LibraryRpc
         return await CatalogAsync();
     }
 
+    /// <summary>Reports how many items in the project currently reference a gallery image.</summary>
+    [JsonRpcMethod("gallery/references")]
+    public async Task<GalleryImageReferencesDto> GetImageReferencesAsync(string imagePath)
+    {
+        var refs = await _entities.GetImageReferencesAsync(imagePath);
+        return new GalleryImageReferencesDto(refs.Count, refs.Sources.ToArray());
+    }
+
+    /// <summary>Deletes a gallery image from disk and prunes its catalog metadata.</summary>
+    [JsonRpcMethod("gallery/delete")]
+    public async Task<GalleryCatalogDto> DeleteImageAsync(string imagePath)
+    {
+        await _entities.DeleteImageAsync(imagePath);
+        await _catalog.RemoveAsync(imagePath);
+        return await CatalogAsync();
+    }
+
     [JsonRpcMethod("gallery/base")]
     public string ImageBase()
     {
@@ -399,6 +416,8 @@ public sealed class LibraryRpc
 
 /// <summary>One loose note kept outside every project.</summary>
 public sealed record ScratchpadNoteDto(string Id, string Text, string CreatedAt);
+
+public sealed record GalleryImageReferencesDto(int Count, IReadOnlyList<string> Sources);
 
 public sealed record ResearchItemDto(
     string Id, string Title, string Type, string Content, IReadOnlyList<string> Tags,

@@ -29,6 +29,16 @@ public class PictureCatalogServiceTests : IDisposable
     private string CatalogFile => Path.Combine(_dir.Path, ".novalist", "gallery.json");
 
     [Fact]
+    public async Task Remove_PrunesOnlyMatchingMetadataAndIsIdempotent()
+    {
+        await _sut.SetTagsAsync("Images/a.png", ["a"]);
+        await _sut.SetCollectionAsync("Images/b.png", "Keep");
+        await _sut.RemoveAsync(@"Images\a.png");
+        Assert.Equal("Images/b.png", Assert.Single((await _sut.LoadAsync()).Entries).Path);
+        Assert.Single((await _sut.RemoveAsync("Images/a.png")).Entries);
+    }
+
+    [Fact]
     public async Task AProjectThatHasFiledNothingHasAnEmptyCatalogue()
     {
         // No file is an empty catalogue, not a failure to open the Gallery.

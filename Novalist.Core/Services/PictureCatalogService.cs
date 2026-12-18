@@ -116,6 +116,16 @@ public class PictureCatalogService(IProjectService projectService, IFileService 
         return await SaveAsync(catalog);
     }
 
+    /// <summary>Removes any catalog metadata for a deleted picture.</summary>
+    public async Task<PictureCatalog> RemoveAsync(string imagePath)
+    {
+        var catalog = await LoadAsync();
+        var normalized = imagePath.Replace('\\', '/');
+        var removed = catalog.Entries.RemoveAll(
+            e => string.Equals(e.Path.Replace('\\', '/'), normalized, StringComparison.OrdinalIgnoreCase));
+        return removed > 0 ? await SaveAsync(catalog) : catalog;
+    }
+
     /// <summary>Every collection in use, in the order a picker should list them.</summary>
     public static IReadOnlyList<string> Collections(PictureCatalog catalog)
         => [.. catalog.Entries

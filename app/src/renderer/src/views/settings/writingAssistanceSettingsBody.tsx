@@ -176,8 +176,55 @@ function grammarSettings(context: SettingsBodyContext): React.ReactNode {
             {grammarOptionsSettings(context)}
           </>
         )}
+        {disabledGrammarRulesSettings(context)}
       </div>
     )}</>
+}
+
+function disabledGrammarRulesSettings(context: SettingsBodyContext): React.ReactNode {
+  const { view, update, t } = context
+  const raw = view.global.grammarCheckDisabledRules
+  const rules = Array.isArray(raw)
+    ? raw.filter((rule): rule is string => typeof rule === 'string' && rule.trim().length > 0)
+    : []
+  if (rules.length === 0) return null
+  const removeRule = (target: string): void => {
+    void update('global', {
+      grammarCheckDisabledRules: rules.filter((rule) => rule !== target)
+    })
+  }
+  return (
+    <div className="settings-disabled-rules">
+      <div className="settings-disabled-rules-header">
+        <span className="inspector-label">{t('settings.grammarCheckDisabledRules')}</span>
+        {rules.length > 1 && (
+          <button
+            type="button"
+            className="dialog-button"
+            onClick={() => void update('global', { grammarCheckDisabledRules: [] })}
+          >
+            {t('settings.grammarCheckClearDisabledRules')}
+          </button>
+        )}
+      </div>
+      <div className="settings-hint">{t('settings.grammarCheckDisabledRulesDesc')}</div>
+      <div className="settings-chip-list">
+        {rules.map((rule) => (
+          <span key={rule} className="settings-chip">
+            <span>{rule}</span>
+            <button
+              type="button"
+              className="settings-chip-remove"
+              aria-label={t('settings.grammarCheckEnableRule', { rule })}
+              onClick={() => removeRule(rule)}
+            >
+              ×
+            </button>
+          </span>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function grammarConnectionSettings(context: SettingsBodyContext): React.ReactNode {

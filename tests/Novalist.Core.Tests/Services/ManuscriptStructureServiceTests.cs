@@ -7,6 +7,33 @@ namespace Novalist.Core.Tests.Services;
 
 public sealed class ManuscriptStructureServiceTests
 {
+    [Theory]
+    [InlineData(null, "Scene 1")]
+    [InlineData("  ", "Scene 1")]
+    [InlineData("  Opening  ", "Opening")]
+    public async Task InsertChapter_PreservesExistingScenesAndCreatesOneEmptyScene(string? initial, string expected)
+    {
+        using var dir = new TempDir();
+        var projects = new ProjectService(new FileService());
+        await projects.CreateProjectAsync(dir.Path, "Project", "Book");
+        var original = await projects.CreateChapterAsync("Chapter");
+        var first = await projects.CreateSceneAsync(original.Guid, "Scene 1");
+        var second = await projects.CreateSceneAsync(original.Guid, "Opening");
+        await projects.WriteSceneContentAsync(original, first, "<p>Existing</p>");
+        var book = projects.ActiveBook!;
+        var command = new InsertChapterCommand("New chapter", original.Guid, null, InitialSceneTitle: initial);
+        var result = await new ManuscriptStructureService(projects).ExecuteAsync(
+            new("insert", 0, book.Id, book.ActiveDraftId, command));
+
+        var inserted = projects.GetChaptersOrdered()[0];
+        Assert.Equal(result.FocusScene!.ChapterGuid, inserted.Guid);
+        var scene = Assert.Single(projects.GetScenesForChapter(inserted.Guid));
+        Assert.Equal(expected, scene.Title);
+        Assert.Empty(await projects.ReadSceneContentAsync(inserted, scene));
+        Assert.Equal([first.Id, second.Id], projects.GetScenesForChapter(original.Guid).Select(s => s.Id));
+        Assert.Equal("<p>Existing</p>", await projects.ReadSceneContentAsync(original, first));
+    }
+
     [Fact]
     public async Task SplitCanBeUndoneAndRedoneAfterThousandsOfSavesInAnotherScene()
     {

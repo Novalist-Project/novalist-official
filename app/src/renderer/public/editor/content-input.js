@@ -111,7 +111,8 @@ function cleanContentRoot(root) {
     const clone = root.cloneNode(true);
     window.stripRuntimeProseDirection?.(clone);
     clone.querySelectorAll('[data-editor-chrome]').forEach(node => node.remove());
-    window.clearGrammarHighlights(clone);
+    window.clearGrammarHighlights(clone, false);
+    window.stripLeakedProofingUnderlines?.(clone, false);
     // These are display decorations, not edits to the stored prose.
     clone.querySelectorAll('.nv-focus-block, .nv-scene-break').forEach(block => {
         block.classList.remove('nv-focus-block', 'nv-scene-break');
@@ -181,6 +182,7 @@ function handleEditorInput(event) {
     const inputRoot = window.NovalistWritingDocument?.enabled
         ? window.getWritingSceneRoot() : window.NovalistEditorState.editor;
     if (!inputRoot) return;
+    window.stripLeakedProofingUnderlines?.(inputRoot, true);
     window.refreshSceneBreakClasses(inputRoot);
     inputRoot.querySelectorAll('.proofing-dismissed')
         .forEach(mark => mark.removeAttribute('spellcheck'));

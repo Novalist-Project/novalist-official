@@ -628,6 +628,53 @@
   width: 34px;
 }
 
+.settings-disabled-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nl-space-tightest);
+  margin-top: var(--nl-space-md);
+}
+
+.settings-disabled-rules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nl-space-sm);
+}
+
+.settings-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nl-space-tightest);
+}
+
+.settings-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nl-space-tightest);
+  padding: var(--nl-space-tightest) var(--nl-space-sm);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius-pill);
+  background: var(--nl-surface-card);
+  color: var(--nl-text);
+  font-family: var(--nl-font-mono);
+  font-size: var(--nl-font-caption);
+}
+
+.settings-chip-remove {
+  border: 0;
+  background: transparent;
+  color: var(--nl-text-dim);
+  cursor: pointer;
+  font-size: var(--nl-font-ui);
+  line-height: 1;
+  padding: var(--nl-space-none);
+}
+
+.settings-chip-remove:hover {
+  color: var(--nl-text);
+}
+
 /* One manuscript-property definition: label, scope, type, delete - with the
    choice list and the outliner toggle wrapping underneath when they apply. */
 .props-row {

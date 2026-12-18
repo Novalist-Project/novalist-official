@@ -32,16 +32,16 @@ const WRITING_STRUCTURE_COMMANDS: CommandDef[] = [
     id: 'writing.chapterHeading',
     labelKey: 'writing.chapterHeading', categoryKey: 'hotkeys.category.scenes',
     scope: 'caret',
-    home: 'viewBar',
-    homeNote: 'The approved editor keeps chapter creation beside scene creation.',
-    transientHomes: ['selectionToolbar', 'contextMenu'], available: writingStructureAvailable,
+    transientHomes: ['selectionToolbar'], available: writingStructureAvailable,
     run: inEditor(editor => editor.requestWritingStructure('chapterHeading'))
   },
   {
     id: 'writing.insertChapter',
     labelKey: 'writing.insertChapter', categoryKey: 'hotkeys.category.scenes',
     scope: 'caret',
-    transientHomes: ['selectionToolbar'], available: writingStructureAvailable,
+    home: 'viewBar',
+    homeNote: 'The approved editor keeps chapter creation beside scene creation.',
+    transientHomes: ['selectionToolbar', 'contextMenu'], available: writingStructureAvailable,
     run: inEditor(editor => editor.requestWritingStructure('insertChapter'))
   }
 ]

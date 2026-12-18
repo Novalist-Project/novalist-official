@@ -1,7 +1,7 @@
 import { DesktopViewActions } from '../../shell/DesktopViewFrame'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FolderPlus, ImagePlus, LayoutGrid, List, Tag } from 'lucide-react'
+import { FolderPlus, ImagePlus, LayoutGrid, List, Tag, Trash2 } from 'lucide-react'
 import { rpc } from '../../rpc/client'
 import { useProjectStore } from '../../stores/projectStore'
 import { useContentTransition } from '../../shell/useContentTransition'
@@ -58,6 +58,11 @@ function useGallery() {
   const lightboxRef = useRef<HTMLDialogElement>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; img: GalleryImage } | null>(null)
   const [prompt, setPrompt] = useState<GalleryPrompt | null>(null)
+  const [pendingDelete, setPendingDelete] = useState<{
+    img: GalleryImage
+    refCount: number
+    sources: string[]
+  } | null>(null)
 
   const load = useCallback((): void => {
     void rpc.request<GalleryCatalog>('gallery/catalog').then(setCatalog)
@@ -68,6 +73,7 @@ function useGallery() {
     setLightbox(null)
     setMenu(null)
     setPrompt(null)
+    setPendingDelete(null)
     void rpc.request<GalleryCatalog>('gallery/catalog').then((next) => {
       if (alive) setCatalog(next)
     })
@@ -136,18 +142,37 @@ function useGallery() {
     }
   }
 
+  const requestDelete = (img: GalleryImage): void => {
+    void rpc
+      .request<{ count: number; sources: string[] }>('gallery/references', [img.path])
+      .catch(() => ({ count: 0, sources: [] }))
+      .then((refs) => {
+        setPendingDelete({ img, refCount: refs.count, sources: refs.sources })
+      })
+  }
+
+  const confirmDelete = (): void => {
+    const target = pendingDelete
+    setPendingDelete(null)
+    if (!target) return
+    void rpc.request<GalleryCatalog>('gallery/delete', [target.img.path]).then((next) => {
+      setCatalog(next)
+      if (lightbox?.path === target.img.path) closeLightbox()
+    })
+  }
+
   const openMenu = (e: React.MouseEvent, img: GalleryImage): void => {
     e.preventDefault()
     setMenu({ x: e.clientX, y: e.clientY, img })
   }
 
-  const menuActions = menu && galleryMenuActions(menu.img, t, fileInto, retag)
+  const menuActions = menu && galleryMenuActions(menu.img, t, fileInto, retag, requestDelete)
 
-  return { t, search, setSearch, catalog, collection, setCollection, tag, setTag, importImages, listView, setListView, filtered, images, query, setLightbox, openMenu, lightbox, lightboxRef, closeLightbox, menu, menuActions, setMenu, prompt, setPrompt, submitPrompt }
+  return { t, search, setSearch, catalog, collection, setCollection, tag, setTag, importImages, listView, setListView, filtered, images, query, setLightbox, openMenu, lightbox, lightboxRef, closeLightbox, menu, menuActions, setMenu, prompt, setPrompt, submitPrompt, pendingDelete, setPendingDelete, requestDelete, confirmDelete }
 }
 
 export function GalleryView(): React.JSX.Element {
-  const { t, search, setSearch, catalog, collection, setCollection, tag, setTag, importImages, listView, setListView, filtered, images, query, setLightbox, openMenu, lightbox, lightboxRef, closeLightbox, menu, menuActions, setMenu, prompt, setPrompt, submitPrompt } = useGallery()
+  const { t, search, setSearch, catalog, collection, setCollection, tag, setTag, importImages, listView, setListView, filtered, images, query, setLightbox, openMenu, lightbox, lightboxRef, closeLightbox, menu, menuActions, setMenu, prompt, setPrompt, submitPrompt, pendingDelete, setPendingDelete, requestDelete, confirmDelete } = useGallery()
   const galleryRef = useRef<HTMLDivElement>(null)
   useContentTransition(galleryRef, `${listView}:${collection}:${tag}`)
 
@@ -161,55 +186,76 @@ export function GalleryView(): React.JSX.Element {
       ) : listView ? (
         <div className="gallery-list">
           {filtered.map((img) => (
-            <button
-              key={img.path}
-              className="gallery-list-row"
-              onClick={() => setLightbox(img)}
-              onContextMenu={(e) => openMenu(e, img)}
-            >
-              <img
-                className="gallery-list-thumb"
-                src={src(img.url)}
-                alt={img.path}
-                loading="lazy"
-              />
-              <span className="gallery-list-text">
-                <span className="gallery-list-name">{stem(img.path)}</span>
-                <span className="gallery-list-path">{img.path}</span>
-                {(img.collection || img.tags.length > 0) && (
-                  <span className="gallery-filing">
-                    {img.collection && (
-                      <span className="gallery-chip">
-                        <FolderPlus size={11} strokeWidth={2} /> {img.collection}
-                      </span>
-                    )}
-                    {img.tags.map((name) => (
-                      <span key={name} className="gallery-chip">
-                        <Tag size={11} strokeWidth={2} /> {name}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </span>
-            </button>
+            <div key={img.path} className="gallery-list-entry">
+              <button
+                type="button"
+                className="gallery-list-row"
+                onClick={() => setLightbox(img)}
+                onContextMenu={(e) => openMenu(e, img)}
+              >
+                <img
+                  className="gallery-list-thumb"
+                  src={src(img.url)}
+                  alt={img.path}
+                  loading="lazy"
+                />
+                <span className="gallery-list-text">
+                  <span className="gallery-list-name">{stem(img.path)}</span>
+                  <span className="gallery-list-path">{img.path}</span>
+                  {(img.collection || img.tags.length > 0) && (
+                    <span className="gallery-filing">
+                      {img.collection && (
+                        <span className="gallery-chip">
+                          <FolderPlus size={11} strokeWidth={2} /> {img.collection}
+                        </span>
+                      )}
+                      {img.tags.map((name) => (
+                        <span key={name} className="gallery-chip">
+                          <Tag size={11} strokeWidth={2} /> {name}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="gallery-delete-btn"
+                title={t('imageGallery.delete')}
+                aria-label={t('imageGallery.deleteNamed', { name: baseName(img.path) })}
+                onClick={() => requestDelete(img)}
+              >
+                <Trash2 size={14} strokeWidth={2} />
+              </button>
+            </div>
           ))}
         </div>
       ) : (
         <div className="gallery-grid">
           {filtered.map((img) => (
-            <button
-              type="button"
-              key={img.path}
-              className="gallery-item"
-              onClick={() => setLightbox(img)}
-              onContextMenu={(e) => openMenu(e, img)}
-            >
-              <img src={src(img.url)} alt={img.path} loading="lazy" />
-              <span className="gallery-caption" title={img.path}>
-                <strong>{stem(img.path)}</strong>
-                <small>{img.collection || img.path}</small>
-              </span>
-            </button>
+            <div key={img.path} className="gallery-card">
+              <button
+                type="button"
+                className="gallery-item"
+                onClick={() => setLightbox(img)}
+                onContextMenu={(e) => openMenu(e, img)}
+              >
+                <img src={src(img.url)} alt={img.path} loading="lazy" />
+                <span className="gallery-caption" title={img.path}>
+                  <strong>{stem(img.path)}</strong>
+                  <small>{img.collection || img.path}</small>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="gallery-card-delete"
+                title={t('imageGallery.delete')}
+                aria-label={t('imageGallery.deleteNamed', { name: baseName(img.path) })}
+                onClick={() => requestDelete(img)}
+              >
+                <Trash2 size={14} strokeWidth={2} />
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -219,15 +265,35 @@ export function GalleryView(): React.JSX.Element {
           className="gallery-lightbox"
           aria-label={baseName(lightbox.path)}
           onCancel={(event) => { event.preventDefault(); closeLightbox() }}
+          onKeyDown={(event) => {
+            if (event.key === 'Delete') {
+              event.preventDefault()
+              // The lightbox is a top-layer modal; the confirmation must not open beneath it.
+              closeLightbox()
+              requestDelete(lightbox)
+            }
+          }}
           onClick={(event) => {
             if (event.target === event.currentTarget) closeLightbox()
           }}
         >
           <img src={src(lightbox.url)} alt={lightbox.path} />
           <span className="gallery-lightbox-name">{baseName(lightbox.path)}</span>
-          <button className="dialog-button" onClick={closeLightbox}>
-            {t('dialog.close')}
-          </button>
+          <div className="gallery-lightbox-actions">
+            <button
+              type="button"
+              className="dialog-button danger"
+              onClick={() => {
+                closeLightbox()
+                requestDelete(lightbox)
+              }}
+            >
+              <Trash2 size={14} strokeWidth={2} /> {t('imageGallery.delete')}
+            </button>
+            <button type="button" className="dialog-button" onClick={closeLightbox}>
+              {t('dialog.close')}
+            </button>
+          </div>
         </dialog>
       )}</MotionPresence>
       <MotionPresence>{menu && menuActions && (
@@ -262,6 +328,15 @@ export function GalleryView(): React.JSX.Element {
           initialValue={prompt.initialValue}
           onSubmit={submitPrompt}
           onCancel={() => setPrompt(null)}
+        />
+      )}</MotionPresence>
+      <MotionPresence>{pendingDelete && (
+        <GalleryDeleteDialog
+          imageName={baseName(pendingDelete.img.path)}
+          refCount={pendingDelete.refCount}
+          sources={pendingDelete.sources}
+          onConfirm={confirmDelete}
+          onCancel={() => setPendingDelete(null)}
         />
       )}</MotionPresence>
     </div>
@@ -409,7 +484,65 @@ function GalleryToolbar({ t, search, setSearch, catalog, collection, setCollecti
 
 type GalleryViewState = ReturnType<typeof useGallery>
 
-function galleryMenuActions(image: GalleryImage, t: ReturnType<typeof useTranslation>['t'], fileInto: (image: GalleryImage) => void, retag: (image: GalleryImage) => void) {
+function GalleryDeleteDialog({
+  imageName,
+  refCount,
+  sources,
+  onConfirm,
+  onCancel
+}: {
+  imageName: string
+  refCount: number
+  sources: string[]
+  onConfirm: () => void
+  onCancel: () => void
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const keyboard = useDialogKeyboard(onCancel)
+  return (
+    <div className="dialog-overlay" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
+      <div
+        ref={keyboard.ref}
+        className="dialog-card"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('imageGallery.deleteTitle')}
+        onKeyDown={(event) => {
+          dismissOnAndroidBack(event, onCancel)
+          keyboard.onKeyDown(event)
+        }}
+      >
+        <div className="dialog-title">{t('imageGallery.deleteTitle')}</div>
+        <p className="dialog-message">{t('imageGallery.deleteConfirm', { name: imageName })}</p>
+        {refCount > 0 && (
+          <div className="gallery-delete-warning">
+            <p className="dialog-message">{t('imageGallery.deleteInUse', { count: refCount })}</p>
+            <ul className="gallery-delete-places">
+              {sources.slice(0, 5).map((place) => <li key={place}>{place}</li>)}
+              {sources.length > 5 && <li>…</li>}
+            </ul>
+          </div>
+        )}
+        <div className="dialog-actions">
+          <button type="button" className="dialog-button" onClick={onCancel}>
+            {t('dialog.cancel')}
+          </button>
+          <button type="button" className="dialog-button danger" onClick={onConfirm}>
+            {t('imageGallery.delete')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function galleryMenuActions(
+  image: GalleryImage,
+  t: ReturnType<typeof useTranslation>['t'],
+  fileInto: (image: GalleryImage) => void,
+  retag: (image: GalleryImage) => void,
+  requestDelete: (image: GalleryImage) => void
+) {
   return [
     { label: t('imageGallery.copyPath'), run: () => window.novalist.copyText(image.path) },
     {
@@ -425,7 +558,8 @@ function galleryMenuActions(image: GalleryImage, t: ReturnType<typeof useTransla
       run: () => void window.novalist.revealPath(image.url)
     },
     { label: t('imageGallery.fileInto'), run: () => fileInto(image) },
-    { label: t('imageGallery.retag'), run: () => retag(image) }
+    { label: t('imageGallery.retag'), run: () => retag(image) },
+    { label: t('imageGallery.delete'), run: () => requestDelete(image) }
   ]
 
 }

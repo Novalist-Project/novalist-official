@@ -40,7 +40,7 @@ Two collections differing only in capitals are one collection, and the same tag 
 
 ## Previewing an image
 
-Click any thumbnail to open it in a full-screen **lightbox** with its filename. Press Escape, click Close, or click the background to close and return to the selected image.
+Click any thumbnail to open it in a full-screen **lightbox** with its filename. Press Escape, click Close, or click the background to close and return to the selected image. **Delete** in the lightbox (or the Delete key) deletes the picture; see [Deleting an image](#deleting-an-image).
 
 ## Image actions
 
@@ -50,6 +50,16 @@ Right-click a thumbnail (in either view) for a context menu:
 - **Copy as Markdown** — copies a Markdown image reference (`![name](path)`).
 - **Open Externally** — opens the image in your default image application.
 - **Reveal** — shows the image in your system file manager.
+- **File into a collection...** and **Tags...** — see [Collections and tags](#collections-and-tags).
+- **Delete** — see below.
+
+## Deleting an image
+
+Every card in the grid, and every row in the list, has a **Delete** button (the bin icon; on a card it shows when you point at it or tab to it). The lightbox and the right-click menu have **Delete** too.
+
+Novalist asks before deleting. If the picture is still in use, the question says so and names where — a Codex entry's image strip, a book or project cover or banner, a scene that shows it, or a map — so you can keep it, or delete it knowing those places will show a missing image. **Cancel** keeps the picture.
+
+Deleting removes the file from the project's image folder on disk, together with its collection and tags. It is not moved to a recycle bin, so take a [snapshot](17-snapshots.md) or a [backup](35-backups.md) first if you might want it back.
 
 ## Adding images
 

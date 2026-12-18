@@ -4,6 +4,8 @@ import { PROJECT_COMMANDS } from './projectCommands'
 import type { MainView } from '../stores/shellStore'
 import { useUiScaleStore } from '../stores/uiScaleStore'
 import { shell, project, projectOpen } from './commandContext'
+import { helpTargetForContext } from './helpTargets'
+import { useSettingsNavigation } from '../views/settings/settingsNavigation'
 import { popOut } from './UndockButton'
 import { printCurrentView } from './printView'
 
@@ -258,7 +260,24 @@ const APPLICATION_COMMANDS: CommandDef[] = [
     // F1 was an accelerator the Help menu registered. The menu bar no longer
     // binds anything, so the manual's only keyboard route lives here.
     defaultGesture: 'F1',
-    run: () => shell().setHelpOpen(true)
+    run: () => {
+      if (!window.novalist.isMobile && window.novalist.openHelpWindow) {
+        const currentShell = shell()
+        const isLoaded = projectOpen()
+        const settingsSection = useSettingsNavigation.getState().destination.section
+        const target =
+          isLoaded || currentShell.mainView === 'settings'
+            ? helpTargetForContext({
+                view: currentShell.mainView,
+                inspectorTab: currentShell.inspectorTab,
+                ...(currentShell.mainView === 'settings' && settingsSection ? { settingsSection } : {})
+              })
+            : { file: '01-getting-started.md' }
+        void window.novalist.openHelpWindow(target)
+        return
+      }
+      shell().setHelpOpen(true)
+    }
   },
   {
     id: 'app.newProject',

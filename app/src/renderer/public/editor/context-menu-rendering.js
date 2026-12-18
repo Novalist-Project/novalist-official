@@ -2,6 +2,16 @@
 
 function grammarContextMenuHtml(e) {
     let html = '';
+    const changeMark = e.target?.closest?.('ins[data-nl-change], del[data-nl-change]');
+    if (changeMark) {
+        const changeId = changeMark.getAttribute('data-nl-change');
+        if (changeId) {
+            const labels = window.NovalistEditorState.contextMenuLabels || {};
+            html += '<div class="cm-item" data-action="acceptSuggestion" data-change-id="' + window.escapeHtml(changeId) + '"><span>' + window.escapeHtml(labels.acceptSuggestion || 'Accept suggestion') + '</span></div>';
+            html += '<div class="cm-item" data-action="rejectSuggestion" data-change-id="' + window.escapeHtml(changeId) + '"><span>' + window.escapeHtml(labels.rejectSuggestion || 'Reject suggestion') + '</span></div>';
+            html += '<div class="cm-separator"></div>';
+        }
+    }
     // Check if right-clicking on a grammar issue
     const issueSpan = e.target.closest('.grammar-issue');
     if (issueSpan && window.NovalistEditorState.grammarEnabled) {
@@ -19,6 +29,9 @@ function grammarContextMenuHtml(e) {
                 if (word.trim().length > 0) {
                     html += '<div class="cm-item" data-action="addToDictionary" data-word="' + window.escapeHtml(word.trim()) + '"><span>' + window.escapeHtml(window.NovalistEditorState.contextMenuLabels.addToDictionary || 'Add to Dictionary') + '</span></div>';
                 }
+            }
+            if (issue.ruleId) {
+                html += '<div class="cm-item" data-action="disableGrammarRule" data-rule-id="' + window.escapeHtml(issue.ruleId) + '" data-rule-name="' + window.escapeHtml(issue.ruleName || '') + '"><span>' + window.escapeHtml(window.NovalistEditorState.contextMenuLabels.disableRule || 'Disable this rule') + '</span></div>';
             }
             html += '<div class="cm-separator"></div>';
         }

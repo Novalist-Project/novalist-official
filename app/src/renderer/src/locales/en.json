@@ -1219,7 +1219,11 @@
     "narrationPrepare": "Prepare",
     "narrationPrepareWithSize": "Prepare ({{size}} GB download)",
     "narrationWhereDesc": "Casting, per-character voices and per-line direction live in the Narration view.",
-    "narrationOpen": "Open Narration"
+    "narrationOpen": "Open Narration",
+    "grammarCheckDisabledRules": "Disabled rules",
+    "grammarCheckDisabledRulesDesc": "Rules turned off from a proofing suggestion. They stay off in every project until you turn them back on here.",
+    "grammarCheckClearDisabledRules": "Turn all back on",
+    "grammarCheckEnableRule": "Turn {{rule}} back on"
   },
   "hotkeys": {
     "searchPlaceholder": "Filter shortcuts...",
@@ -2069,7 +2073,8 @@
       "groupCodex": "Codex",
       "noSuggestions": "No suggestions",
       "auditionLine": "Hear this line",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "disableRule": "Disable this rule"
     },
     "linkPrompt": "Link address (leave empty to remove the link)",
     "contextMenu.insertImage": "Insert image"
@@ -2593,7 +2598,14 @@
     "fileInto": "File into a collection...",
     "retag": "Tags...",
     "collectionPrompt": "Which collection does this belong in? Leave it empty for none.",
-    "tagsPrompt": "Tags, separated by commas."
+    "tagsPrompt": "Tags, separated by commas.",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}",
+    "deleteTitle": "Delete image",
+    "deleteConfirm": "Delete {{name}} from the project? The file is deleted from disk.",
+    "deleteInUse": "Still used in {{count}} places. Those references will point to a missing image.",
+    "deleteInUse_one": "Still used in {{count}} place. That reference will point to a missing image.",
+    "deleteInUse_other": "Still used in {{count}} places. Those references will point to a missing image."
   },
   "git": {
     "title": "Version Control",
@@ -3989,7 +4001,13 @@
     "acceptAll": "Take all",
     "rejectAll": "Turn all down",
     "mode": "Suggest edits instead of making them",
-    "showInText": "Show it in the text"
+    "showInText": "Show it in the text",
+    "review": "Review",
+    "inserted": "Suggested insertion",
+    "deleted": "Suggested deletion",
+    "pendingCount": "{{count}} suggested edits in this scene",
+    "pendingCount_one": "{{count}} suggested edit in this scene",
+    "pendingCount_other": "{{count}} suggested edits in this scene"
   },
   "scene": {
     "makeInactive": "Take out of the book",

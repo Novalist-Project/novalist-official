@@ -222,6 +222,14 @@ export function dispatchForwardedHotkey(payload: {
       return true
     }
   }
+  // Preserve legacy Ctrl+Shift+F muscle memory for Find & Replace unless another action claims it.
+  if (matchGesture(synthetic, 'Ctrl+Shift+F')) {
+    const findAction = installedActions.find((action) => action.actionId === 'project.findReplace')
+    if (findAction) {
+      findAction.run()
+      return true
+    }
+  }
   return false
 }
 
@@ -247,6 +255,13 @@ export function installHotkeys(actions: HotkeyAction[]): () => void {
       event.preventDefault()
       action.run()
       return
+    }
+    if (matchGesture(event, 'Ctrl+Shift+F')) {
+      const findAction = actions.find((action) => action.actionId === 'project.findReplace')
+      if (findAction) {
+        event.preventDefault()
+        findAction.run()
+      }
     }
   }
   window.addEventListener('keydown', onKeyDown)
