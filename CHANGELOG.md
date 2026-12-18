@@ -43,6 +43,7 @@ could encounter in a previously released version.
 - On Windows and Linux, a spelling dictionary picked by its bare language code, such as Dutch, could fail to load, so writing in more than one language flagged words of that language and offered wrong or no corrections.
 - After leaving suggestion mode, suggested additions and cuts stayed underlined or struck through and could not be cleared with Underline or Strikethrough, and typing next to one extended it.
 - File and folder pickers did not open in the folder you used last, notably on Linux.
+- Manuscript view ignored your paragraph spacing settings, making paragraphs look like simple line breaks after re-importing editable Markdown.
 
 ---
 

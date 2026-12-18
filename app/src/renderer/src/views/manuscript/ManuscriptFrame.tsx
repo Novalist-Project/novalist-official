@@ -34,7 +34,8 @@ interface ManuscriptWindow extends ManuscriptEditingWindow {
   setInterfaceLanguage(language: string, direction: 'ltr' | 'rtl'): void
   setBookWidth(enabled: boolean, widthPx: number): void
   setWritingZoom(factor: number, typewriterAnchor?: string | null): void
-  setReadingComfort(lineHeight: number, letterSpacing: number, firstLineIndent: number): void
+  setReadingComfort(lineHeight: number, letterSpacing: number, paragraphSpacing: number, firstLineIndent: number): void
+  setBookParagraphSpacing(enabled: boolean): void
   flushPendingChanges(): Array<{
     sceneId: string
     chapterGuid: string
@@ -69,14 +70,7 @@ function presentManuscript(win: ManuscriptWindow, eff?: EffectiveSettings): void
   pushFrameColorScheme(win, token)
   // Manuscript mode is the same prose in a longer strip, so it reads with the
   // writer's own face and leading rather than the page's defaults.
-  if (eff) {
-    pushWritingTypography(win, eff)
-    win.setReadingComfort(
-      eff.editorLineHeight,
-      eff.editorLetterSpacing,
-      eff.editorFirstLineIndent
-    )
-  }
+  if (eff) pushWritingTypography(win, eff)
 }
 
 export function ManuscriptFrame(): React.JSX.Element {
