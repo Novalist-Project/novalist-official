@@ -29,6 +29,7 @@ could encounter in a previously released version.
 - **Answer suggested edits in the text** — click a suggested addition or cut, or right-click it, to accept or reject just that edit. While the open scene still holds suggestions, the bar under the writing bar offers **Take all**, **Turn all down** and **Review**, also after you leave suggestion mode.
 - **Install extension from GitHub** — paste a public GitHub repository link in the Extensions view to download and install its latest release ZIP directly, with a trust warning that third-party GitHub extensions are unreviewed and run with the same access as Novalist.
 - **Italian interface** — Novalist can now be used in Italian. Pick Italiano under Settings → Appearance → Language, or let a first launch follow an Italian operating system. Thanks to MattiaPeterle for the translation.
+- **Novalist MCP extension** — connect a local MCP client to a saved draft and eligible Codex context. Writers can separately grant revision-checked scene edits, planning reads and Timeline edits.
 
 ### Changed
 
