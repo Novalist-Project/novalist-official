@@ -58,6 +58,7 @@ public sealed class LanguagePacksRpcTests : IDisposable
     [Theory]
     [InlineData("ar")]
     [InlineData("ru")]
+    [InlineData("it")]
     public void AnInterfaceOnlyLanguageDoesNotClaimAnAnalysisLexicon(string code)
     {
         var pack = Pack(code);

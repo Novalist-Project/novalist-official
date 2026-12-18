@@ -339,6 +339,7 @@ public sealed class ExtensionsRpcTests : IDisposable
         Assert.Equal("简体中文", Loc.Instance.GetLanguageDisplayName("zh-CN"));
         Assert.Equal("العربية", Loc.Instance.GetLanguageDisplayName("ar"));
         Assert.Equal("Русский", Loc.Instance.GetLanguageDisplayName("ru"));
+        Assert.Equal("Italiano", Loc.Instance.GetLanguageDisplayName("it"));
         Assert.Equal("English", Loc.Instance.GetLanguageDisplayName("en"));
         Loc.Instance.CurrentLanguage = "de";
         Assert.Equal("de", Loc.Instance.CurrentLanguage);

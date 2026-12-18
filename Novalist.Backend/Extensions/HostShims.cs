@@ -14,6 +14,7 @@ internal sealed class Loc
         "zh-CN" => "简体中文",
         "ar" => "العربية",
         "ru" => "Русский",
+        "it" => "Italiano",
         _ => "English"
     };
 }
