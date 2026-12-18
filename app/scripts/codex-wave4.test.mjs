@@ -93,6 +93,8 @@ test('EntityTable columnsFor splits Character firstName/surname and uses actual 
   const { columnsFor } = mod.exports
 
   const charCols = columnsFor('character')
+  assert.equal(charCols[0].labelKey, 'entityEditor.firstName')
+  assert.equal(columnsFor('location')[0].labelKey, 'codexTable.name')
   assert.deepEqual(
     plain(charCols.map((c) => c.field)),
     ['name', 'surname', 'role', 'group']

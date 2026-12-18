@@ -210,7 +210,7 @@ export function CodexView(): React.JSX.Element {
         </div>
       )}
       <MotionPresence>{pending?.kind === 'create' && (
-        <CodexCreateDialog setPending={setPending} t={t} startCreate={startCreate} templates={templates} templateId={templateId} setTemplateId={setTemplateId} useWizard={useWizard} setUseWizard={setUseWizard} />
+        <CodexCreateDialog entityType={entityType} setPending={setPending} t={t} startCreate={startCreate} templates={templates} templateId={templateId} setTemplateId={setTemplateId} useWizard={useWizard} setUseWizard={setUseWizard} />
       )}</MotionPresence>
       <MotionPresence>{arrangeOpen && (
         <ArrangeFieldsDialog
@@ -511,7 +511,8 @@ function CodexDetail({ detailTab, isMobile, selectedId, t, record, restoredRevis
 
 type CodexViewState = ReturnType<typeof useCodexView>
 
-function CodexCreateDialog({ setPending, t, startCreate, templates, templateId, setTemplateId, useWizard, setUseWizard }: { setPending: CodexViewState['setPending']; t: CodexViewState['t']; startCreate: CodexViewState['startCreate']; templates: CodexViewState['templates']; templateId: CodexViewState['templateId']; setTemplateId: CodexViewState['setTemplateId']; useWizard: CodexViewState['useWizard']; setUseWizard: CodexViewState['setUseWizard'] }): React.JSX.Element {
+function CodexCreateDialog({ entityType, setPending, t, startCreate, templates, templateId, setTemplateId, useWizard, setUseWizard }: { entityType: CodexViewState['entityType']; setPending: CodexViewState['setPending']; t: CodexViewState['t']; startCreate: CodexViewState['startCreate']; templates: CodexViewState['templates']; templateId: CodexViewState['templateId']; setTemplateId: CodexViewState['setTemplateId']; useWizard: CodexViewState['useWizard']; setUseWizard: CodexViewState['setUseWizard'] }): React.JSX.Element {
+  const nameLabel = t(entityType === 'character' ? 'entityEditor.firstName' : 'entityEditor.name')
   return (
     <div
       className="dialog-overlay"
@@ -523,6 +524,8 @@ function CodexCreateDialog({ setPending, t, startCreate, templates, templateId, 
         <input
           id="codex-create-name"
           className="dialog-input"
+          aria-label={nameLabel}
+          placeholder={nameLabel}
           autoFocus
           onKeyDown={(e) => {
             if (e.key === 'Escape') setPending(null)

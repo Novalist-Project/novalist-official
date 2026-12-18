@@ -45,6 +45,7 @@ could encounter in a previously released version.
 - File and folder pickers did not open in the folder you used last, notably on Linux.
 - Manuscript view ignored your paragraph spacing settings, making paragraphs look like simple line breaks after re-importing editable Markdown.
 - In a narrow writing pane, typing into the Synopsis popover could push it past the edge of the viewport.
+- The Russian Codex now labels a character’s given name «Имя» rather than «Название». Also corrected wording in the Russian planning, timeline, and narration views.
 
 ---
 

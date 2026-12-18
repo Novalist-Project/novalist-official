@@ -30,7 +30,7 @@ test('Codex selection and detail tabs fade without remounting fields or animatin
     await h.page.locator('.codex-row').filter({ hasText: 'Tomas' }).click()
     await expect(detail.locator('h2')).toHaveText('Tomas')
     await expectFade(motion)
-    const name = detail.getByRole('textbox', { name: 'Name', exact: true })
+    const name = detail.getByRole('textbox', { name: 'First Name', exact: true })
     const originalField = await name.evaluateHandle(element => element)
     await detail.locator('.codex-entry-tabs').getByRole('button', { name: 'Story', exact: true }).click()
     await expect(detail).toHaveAttribute('data-detail-tab', 'story')

@@ -48,7 +48,7 @@ export const OVERRIDE_GROUPS: OverrideGroup[] = [
   {
     titleKey: 'entityEditor.basicInfo',
     fields: [
-      { key: 'name', labelKey: 'entityEditor.name' },
+      { key: 'name', labelKey: 'entityEditor.firstName' },
       { key: 'surname', labelKey: 'entityEditor.surname' },
       { key: 'role', labelKey: 'entityEditor.rolePlaceholder' },
       { key: 'gender', labelKey: 'entityEditor.gender' },

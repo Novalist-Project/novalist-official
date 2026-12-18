@@ -43,7 +43,7 @@ public static class EntityGuidedWizard
         EntityTypeKey = "character",
         Steps =
         [
-            new TextStep { Id = "name", Title = T(loc, "wizard.entity.field.name", "Name"), Help = T(loc, "wizard.entity.character.nameHelp", "First name or sole name."), Skippable = false },
+            new TextStep { Id = "name", Title = T(loc, "entityEditor.firstName", "First Name"), Help = T(loc, "wizard.entity.character.nameHelp", "First name or sole name."), Skippable = false },
             new TextStep { Id = "surname", Title = T(loc, "wizard.entity.field.surname", "Surname"), Help = T(loc, "wizard.entity.character.surnameHelp", "Family name. Leave blank if not applicable.") },
             new TextStep { Id = "gender", Title = T(loc, "wizard.entity.field.gender", "Gender") },
             new TextStep { Id = "age", Title = T(loc, "wizard.entity.field.age", "Age"), Help = T(loc, "wizard.entity.character.ageHelp", "A literal value (e.g. \"23\") or descriptor (e.g. \"early 30s\"). Date-based ages can be set on the entity afterwards.") },

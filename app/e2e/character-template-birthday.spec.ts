@@ -36,7 +36,7 @@ test('a birthday template creates an editable birth date and computes the scene 
     await birthday.fill('2001-05-13')
     // Tab moves between the native date input's segments on Windows; click
     // another field to commit the completed date by leaving the control.
-    await h.page.getByRole('textbox', { name: 'Name', exact: true }).click()
+    await h.page.getByRole('textbox', { name: 'First Name', exact: true }).click()
     await expect.poll(async () => (await h.rpc<{ birthDate: string }>(
       'entities/get', ['character', character.id]
     )).birthDate).toBe('2001-05-13')
