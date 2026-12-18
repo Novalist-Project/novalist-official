@@ -122,6 +122,33 @@ public class ExportServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task EditableMarkdown_RoundTripsParagraphsSoftLineBreaksAndScenes()
+    {
+        const string firstScene = "<p>First paragraph.</p><p>Second paragraph.</p><p>Third paragraph.</p>"
+            + "<p>First line.\nSecond line.</p>";
+        const string secondScene = "<p>Across town.</p>";
+        var (chapter, _) = SetupChapter("Chapter One", ("Station", firstScene), ("Hotel", secondScene));
+        var path = Out(".md");
+
+        await Build().ExportAsync(Opts(ExportFormat.EditableMarkdown, [chapter.Guid]), path);
+        var plan = ManuscriptSplitter.Split(ManuscriptReader.Read(path));
+
+        var imported = Assert.Single(plan.Chapters);
+        Assert.Equal(chapter.Title, imported.Title);
+        Assert.Collection(imported.Scenes,
+            scene =>
+            {
+                Assert.Equal("Station", scene.Title);
+                Assert.Equal(firstScene.Replace("\n", "<br>"), scene.Html);
+            },
+            scene =>
+            {
+                Assert.Equal("Hotel", scene.Title);
+                Assert.Equal(secondScene, scene.Html);
+            });
+    }
+
+    [Fact]
     public async Task EditableMarkdown_RoundTripsHeadingsAndLiteralPunctuationWithFinalTrackedText()
     {
         const string chapterTitle = "North & South\r\n#1";

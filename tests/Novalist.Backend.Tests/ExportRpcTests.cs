@@ -1,3 +1,4 @@
+using System.Text;
 using Novalist.Backend;
 using Novalist.Backend.Rpc;
 using Novalist.Core.Models;
@@ -80,8 +81,14 @@ public sealed class ExportRpcTests : IDisposable
         Assert.True(result.Success);
     }
 
-    [Fact]
-    public async Task EditableMarkdown_ReimportsSelectedManuscriptWithoutPublicationLayout()
+    [Theory]
+    [InlineData("\n", "\n", false, false)]
+    [InlineData("\r\n", "\r\n", false, false)]
+    [InlineData("\n", "\r\n", false, false)]
+    [InlineData("\r\n", "\n", true, false)]
+    [InlineData("\n", "\n", false, true)]
+    public async Task EditableMarkdown_ReimportsSelectedManuscriptWithoutPublicationLayout(
+        string lineEnding, string hardBreakEnding, bool whitespaceSeparators, bool utf8Bom)
     {
         var projects = _workspace.Projects;
         var chapter = await projects.CreateChapterAsync("The Crossing");
@@ -89,7 +96,8 @@ public sealed class ExportRpcTests : IDisposable
         var opening = await projects.CreateSceneAsync(chapter.Guid, "At the gate");
         opening.Stage = "draft";
         await _workspace.WriteSceneAsync(chapter.Guid, opening.Id,
-            "<p class=\"nv-style-heading\">At last</p><p>We <em>arrived</em>.</p>", "At last We arrived.");
+            "<p class=\"nv-style-heading\">At last</p><p>We <em>arrived</em>.</p><p>We waited.</p>",
+            "At last We arrived. We waited.");
         var ending = await projects.CreateSceneAsync(chapter.Guid, "Across the river");
         ending.Stage = "draft";
         await _workspace.WriteSceneAsync(chapter.Guid, ending.Id,
@@ -110,21 +118,31 @@ public sealed class ExportRpcTests : IDisposable
         Assert.Contains("## Across the river", markdown);
         Assert.Contains("*arrived*", markdown);
         var preview = await _rpc.PreviewAsync([chapter.Guid], "normseiten", ["draft"], format: "EditableMarkdown");
-        Assert.Equal(9, preview.Words);
+        Assert.Equal(11, preview.Words);
         Assert.Equal(0, preview.Pages);
+
+        markdown = markdown.ReplaceLineEndings("\n");
+        Assert.Contains("At last\n\nWe *arrived*.\n\nWe waited.", markdown);
+        Assert.Contains("&#35; Dawn\\\nWe crossed.", markdown);
+        if (whitespaceSeparators)
+            markdown = markdown.Replace("\n\n", "\n \t\n", StringComparison.Ordinal);
+
+        markdown = markdown.ReplaceLineEndings(lineEnding)
+            .Replace("\\" + lineEnding, "\\" + hardBreakEnding, StringComparison.Ordinal);
+        await File.WriteAllTextAsync(path, markdown, new UTF8Encoding(utf8Bom));
 
         var imported = await new ManuscriptImportRpc(_workspace).RunAsync(path);
         Assert.Equal(1, imported.Chapters);
         Assert.Equal(3, imported.Scenes);
-        Assert.Equal(9, imported.Words);
+        Assert.Equal(11, imported.Words);
         var restoredChapter = projects.GetChaptersOrdered().Last();
         Assert.Equal("The Crossing", restoredChapter.Title);
         var scenes = projects.GetScenesForChapter(restoredChapter.Guid);
         Assert.Equal(["At the gate", "Across the river", "To be written"], scenes.Select(s => s.Title));
-        Assert.Contains("font-style:italic", await projects.ReadSceneContentAsync(restoredChapter, scenes[0]));
+        Assert.Equal("<p>At last</p><p>We <span style=\"font-style:italic\">arrived</span>.</p><p>We waited.</p>",
+            await projects.ReadSceneContentAsync(restoredChapter, scenes[0]));
         var restored = await projects.ReadSceneContentAsync(restoredChapter, scenes[1]);
-        Assert.Contains("# Dawn<br", restored);
-        Assert.Contains("<p>***</p>", restored);
+        Assert.Equal("<p># Dawn<br>We crossed.</p><p>***</p>", restored);
     }
 
     // Both go through the same export path as every other format, rather than

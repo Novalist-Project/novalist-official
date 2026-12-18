@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { JSDOM } from 'jsdom'
+import { loadRendererSource } from './renderer-source-loader.mjs'
 
 const scripts = ['purify.min.js', 'scene-sanitizer.js', 'scene-html.js', 'manuscript-editor.js']
   .map(name => readFileSync(new URL(`../src/renderer/public/editor/${name}`, import.meta.url), 'utf8'))
@@ -22,6 +23,26 @@ function fixture(t) {
     }
   }
 }
+
+test('Manuscript applies the writing editor paragraph gap to imported paragraphs', t => {
+  const f = fixture(t)
+  const win = f.document.defaultView
+  win.setWritingZoom = () => {}
+  const { pushWritingTypography } = loadRendererSource('src/views/editor/writingTypography.ts', {
+    '../../stores/writingZoomStore': { useWritingZoomStore: { getState: () => ({ percent: 100 }) } },
+    '../settings/settingsTypography': { PAGE_FORMATS: [], PAGE_FORMAT_WIDTHS: { USTrade6x9: 6 } }
+  })
+  const settings = { enableBookParagraphSpacing: true, editorParagraphSpacing: 1.25, editorFirstLineIndent: 2 }
+  pushWritingTypography(win, settings)
+  const editor = f.render('<p>First.</p><p>Second.<br>Continuation.</p>')
+  assert.equal(editor.querySelectorAll('p').length, 2)
+  assert.ok(editor.classList.contains('book-spacing'))
+  const style = f.document.documentElement.style
+  assert.equal(style.getPropertyValue('--paragraph-spacing'), '1.25em')
+  assert.equal(style.getPropertyValue('--first-line-indent'), '2em')
+  pushWritingTypography(win, { ...settings, enableBookParagraphSpacing: false })
+  assert.equal(editor.classList.contains('book-spacing'), false)
+})
 
 test('initial Manuscript rendering preserves scene-break classification and formatted HTML spacing', t => {
   const f = fixture(t)

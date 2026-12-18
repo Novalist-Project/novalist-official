@@ -155,7 +155,7 @@ body { display: flex; justify-content: center; }
 .scene-editor div[style*="text-align:right"],
 .scene-editor div[style*="text-align: right"],
 .scene-editor .nv-scene-break { text-indent: 0; }
-.scene-editor.book-spacing p { padding-bottom: 0.75em; }
+.scene-editor.book-spacing p { padding-bottom: var(--paragraph-spacing, 0.75em); }
 .scene-editor.book-spacing p:empty { padding-bottom: 0; min-height: 1em; }
 .scene-editor ::selection { background: var(--selection-bg); }
 

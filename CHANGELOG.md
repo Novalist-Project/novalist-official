@@ -21,7 +21,9 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- Manuscript view ignored your paragraph spacing settings, making paragraphs look like simple line breaks after re-importing editable Markdown.
 
 ---
 
