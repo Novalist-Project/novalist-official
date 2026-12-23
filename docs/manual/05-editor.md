@@ -6,7 +6,7 @@ Shortcuts below are written with `Ctrl`; on macOS use `Cmd`.
 
 Arabic and other right-to-left prose choose their direction paragraph by paragraph, so Arabic and English can share a scene. Headings and lists follow their content; editor controls and the scene information rail follow the selected interface language. Choosing Arabic in Settings places the rail on the right. Explicit direction and alignment in imported or pasted text are retained. When automatic direction guesses wrong, for example an Arabic paragraph that begins with a Latin name, set the paragraph's direction yourself: in the Arabic interface the writing bar has **Right-to-left** and **Left-to-right** buttons, and the command palette offers **Left-to-right**, **Right-to-left** and **Automatic direction** in every interface language. Changing the interface language does not change the proofing language.
 
-The scope buttons sit above the writing toolbar. Toggle **Scene information** beside them to hide or show the entire scene column. Each pane remembers this choice for the project. Manuscript opens as a continuous document with the book title, draft, act names, and chapter headings. Beside each scene, a compact rail shows its number, editable name and stage, word count, and an optional collapsed **Synopsis**. Click a scene, chapter, or act name to rename it; Enter or Save commits, and Escape or Cancel discards the draft. The rail stays visible while scrolling through its scene. **Focus scene** isolates that scene and reveals the caret if it was inside it, or the scene's beginning otherwise. **Manuscript** returns to the full document. Scene names stay outside the prose. **Page view** on the scope bar and in Editor settings controls the same saved setting, including project overrides. When the editor is the only pane in the window, **Open in its own window** at the end of the scope bar opens it in a [separate window](02-interface-overview.md#opening-a-pane-in-its-own-window). **+ Scene** and **+ Chapter** beside the paragraph-style selector create structure at the caret.
+The scope buttons sit above the writing toolbar. Toggle **Scene information** beside them to hide or show the entire scene column. Each pane remembers this choice for the project. Manuscript opens as a continuous document with the book title, draft, act names, and chapter headings. Beside each scene, a compact rail shows its number, editable name and stage, word count, and an optional collapsed **Synopsis**. Click a scene, chapter, or act name to rename it; Enter or Save commits, and Escape or Cancel discards the draft. The rail stays visible while scrolling through its scene. **Focus scene** isolates that scene and reveals the caret if it was inside it, or the scene's beginning otherwise. **Manuscript** returns to the full document. Scene names stay outside the prose. **Page view** on the scope bar and in Editor settings controls the same saved setting, including project overrides. When the editor is the only pane in the window, **Open in its own window** at the end of the scope bar opens it in a [separate window](02-interface-overview.md#opening-a-pane-in-its-own-window). **+ Scene** and **+ Chapter** beside the paragraph-style selector create structure at the caret: **+ Scene** adds an empty scene after the one you are in, and **+ Chapter** asks for a name and adds an empty chapter right after the current one, starting with one empty scene. Neither moves existing scenes or their text. To split a chapter at the caret and carry the text after it into a new chapter, use **Chapter heading** from the selection toolbar or the command palette.
 
 Book, act, and chapter headings align with the prose column. In page view, scene information starts beside the text inside the page, and the surrounding canvas keeps its normal background.
 
@@ -122,7 +122,7 @@ At the right-hand end:
   - **Read aloud** — reads the scene back to you from the caret's paragraph. See [Read aloud](#read-aloud) below.
   - **More writing settings**, which opens the matching section of Settings and offers a link back to the scene when you are done.
 
-When **read aloud** or **suggestion mode** is running, a bar under the writing bar says so and carries a single button to leave that mode, so there is never a mode you are in without being told and without an obvious way out.
+When **read aloud** or **suggestion mode** is running, a bar under the writing bar says so and carries a button to leave that mode, so there is never a mode you are in without being told and without an obvious way out. For suggestion mode the bar also answers the scene's suggestions; see [Answering suggestions](#answering-suggestions).
 
 The current paragraph style, list state, alignment and (in the Arabic interface) paragraph direction are highlighted on the bar.
 
@@ -179,7 +179,8 @@ To indent one line of dialogue, place the cursor before its opening quotation ma
 
 Right-click inside the text. The menu is about **the thing under the pointer**, which is what a right-click menu is for:
 
-- **Spelling and grammar suggestions** — on an underlined word or passage: the corrections, and **Add to Dictionary** for a name the spell check keeps flagging.
+- **Spelling and grammar suggestions** — on an underlined word or passage: the corrections, **Add to Dictionary** for a name the spell check keeps flagging, and **Disable this rule** for a grammar or style rule you never want to see.
+- **Accept suggestion** and **Reject suggestion** — on a suggested addition or cut. See [Answering suggestions](#answering-suggestions).
 - **Cut / Copy / Paste / Select All** — pasting strips foreign formatting and keeps only basic bold/italic/underline and alignment. Pasted text keeps the paragraphs it had where it was copied and gains none: words copied from the middle of a sentence join the sentence at the caret, and the line breaks a web page or a word processor uses to lay out its own markup do not arrive as blank lines.
 - **Peek at entity under caret** (`Ctrl+Shift+E`) — appears only when the caret is on a linked Codex name, and opens its [hover card](#entity-hover-cards). Hovering with the pointer still works; this is the way to reach the same card without one, which on a touch screen or by keyboard was previously not possible at all. It used to be a button on the writing bar that appeared and disappeared as the caret moved past names.
 
@@ -278,6 +279,10 @@ By default the free public LanguageTool endpoint is used; the URL is configurabl
 When all selected **Dictionaries** belong to one language, grammar checking uses that language, even if your **Quote Style** preset belongs to another. For British English, select **en-GB**; **en-GB-oxendict** also uses British English for grammar checking. With no dictionaries selected, or dictionaries from several languages, grammar follows your writing language and any matching regional dictionary. Conflicting variants, such as British and American English together, use that language's default variant unless the writing-language setting already specifies a region in that language.
 
 **Add to dictionary** teaches both the native spell checker and the selected grammar checker. Once the word is saved, its spelling underlines clear in open editors even while the grammar server is still checking. Learned words are accepted on subsequent checks and after reopening the app, including with free LanguageTool accounts. Grammar and style suggestions about those words can still appear. Harper also accepts names from the project's Codex.
+
+**Disable this rule**, beside Dismiss in the suggestion popup and in the right-click menu, turns that kind of mark off altogether — a style rule that does not suit your voice, for example. It applies to every project. Turn it back on in [Settings → Writing assistance → Disabled rules](23-settings.md).
+
+You can keep typing inside an underlined word: the caret stays where you put it, and the letters you add or retype are plain text, not part of the underline. The next check marks the word again if it is still wrong.
 
 **Dismiss** ignores the selected occurrence, removes its underline, and updates the count so you can open the next remaining issue. Native spellchecking also stops marking that occurrence. Rechecking unchanged text keeps it dismissed. Editing the scene or reopening it resets dismissals; use **Add to dictionary** to accept a word permanently. Proofing marks are temporary and are not saved as part of your prose.
 
@@ -426,6 +431,10 @@ The editor's left edge is marked while the mode is on, because a mode where noth
 Suggestion mode is not remembered between sessions. It is how you are working right now, not a preference.
 
 ### Answering suggestions
+
+Click a suggested addition or cut in the text and a small popup offers **Accept** and **Reject** for that one edit; the right-click menu has the same choice. While the open scene still holds suggestions, the bar under the writing bar stays — also after you leave suggestion mode — with the number waiting and **Take all**, **Turn all down**, and **Review**, which opens the Inbox.
+
+Outside suggestion mode, suggestions are ordinary text you can edit. Typing at the edge of one writes plain prose next to it. Selecting a suggested addition and pressing **Underline** (`Ctrl+U`) accepts it as plain text; selecting a suggested cut and pressing **Strikethrough** keeps the words as plain text — the same as rejecting the cut.
 
 Open the **Inbox** tab in the inspector. Every suggestion in the scene is listed with what it proposes, who proposed it, and two buttons: take it, or turn it down. **Take all** and **Turn all down** answer the whole scene at once. Clicking an edit's text takes you to it in the prose and marks it for a moment, so you can read the sentence around it before deciding.
 

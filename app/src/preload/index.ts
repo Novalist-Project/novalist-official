@@ -271,6 +271,21 @@ contextBridge.exposeInMainWorld('novalist', {
     return () => { ipcRenderer.removeListener('novalist:notes-release', listener) }
   },
   pinSceneNotes(pinned: boolean): Promise<void> { return ipcRenderer.invoke('novalist:notes-pin', pinned) },
+  openHelpWindow(target?: { file?: string; anchor?: string; query?: string }): Promise<boolean> {
+    return ipcRenderer.invoke('novalist:open-help-window', target)
+  },
+  onHelpNavigate(
+    handler: (target: { file?: string; anchor?: string; query?: string }) => void
+  ): () => void {
+    const listener = (
+      _event: Electron.IpcRendererEvent,
+      target: { file?: string; anchor?: string; query?: string }
+    ): void => handler(target)
+    ipcRenderer.on('novalist:help-navigate', listener)
+    return () => {
+      ipcRenderer.removeListener('novalist:help-navigate', listener)
+    }
+  },
   onSceneNotesState(handler: (state: SceneNotesWindowState) => void): () => void {
     const listener = (_event: Electron.IpcRendererEvent, state: SceneNotesWindowState): void => handler(state)
     ipcRenderer.on('novalist:notes-state', listener)

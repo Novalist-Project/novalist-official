@@ -22,6 +22,8 @@ import { runCommand } from '../../shell/commands'
 import { MotionPresence } from '../../shell/MotionPresence'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { useShellStore } from '../../stores/shellStore'
+import { useProjectStore } from '../../stores/projectStore'
+import { useSceneSuggestions } from '../../shell/useSceneSuggestions'
 import { DictationBar } from '../../dictation/DictationBar'
 import { useDictation } from '../../dictation/dictationStore'
 import { dismissOnAndroidBack } from '../../mobile/backEvents'
@@ -175,8 +177,8 @@ export function EditorToolbar({ formatting, speaking, active, writing }: EditorT
             onClick={() => writing.requestStructure?.('sceneBreak')}>
             <Plus size={14} />{t('unifiedWriting.scene')}
           </button>
-          <button type="button" className="writing-structure-action" data-command="writing.chapterHeading" onMouseDown={event => event.preventDefault()}
-            onClick={() => writing.requestStructure?.('chapterHeading')}>
+          <button type="button" className="writing-structure-action" data-command="writing.insertChapter" onMouseDown={event => event.preventDefault()}
+            onClick={() => writing.requestStructure?.('insertChapter')}>
             <Plus size={14} />{t('unifiedWriting.chapter')}
           </button>
         </>}
@@ -237,21 +239,16 @@ export function EditorToolbar({ formatting, speaking, active, writing }: EditorT
         </button>
       </div>
 
-      <MotionPresence collapse>{(speaking || suggesting) && <div>
+      <MotionPresence collapse>{speaking && <div>
         <div className="editor-mode-bar" role="status">
-          <span>{t(speaking ? 'blockStyle.readAloudActive' : 'blockStyle.suggestionActive')}</span>
-          <button
-            type="button"
-            onClick={() => {
-              if (speaking) runCommand('write.readAloud')
-              if (suggesting) runCommand('write.suggestionMode')
-            }}
-          >
+          <span>{t('blockStyle.readAloudActive')}</span>
+          <button type="button" onClick={() => runCommand('write.readAloud')}>
             <Square size={14} strokeWidth={1.75} />
             {t('blockStyle.exitMode')}
           </button>
         </div>
       </div>}</MotionPresence>
+      <SuggestionModeBar suggesting={suggesting} />
       {active && <DictationBar />}
 
       <MotionPresence collapse>{optionsOpen && <div>
@@ -301,5 +298,82 @@ export function EditorToolbar({ formatting, speaking, active, writing }: EditorT
       </div>}</MotionPresence>
       {/* placement-container: end */}
     </div>
+  )
+}
+
+function SuggestionModeBar({ suggesting }: { suggesting: boolean }): React.JSX.Element {
+  const chapterGuid = useProjectStore((s) => s.openChapterGuid)
+  const sceneId = useProjectStore((s) => s.openSceneId)
+  if (!chapterGuid || !sceneId) return <SuggestionBarContent suggesting={suggesting} pending={0} />
+  return <SceneSuggestionBar chapterGuid={chapterGuid} sceneId={sceneId} suggesting={suggesting} />
+}
+
+function SceneSuggestionBar({
+  chapterGuid,
+  sceneId,
+  suggesting
+}: {
+  chapterGuid: string
+  sceneId: string
+  suggesting: boolean
+}): React.JSX.Element {
+  const { suggestions, answer } = useSceneSuggestions(chapterGuid, sceneId)
+  return <SuggestionBarContent suggesting={suggesting} pending={suggestions.length} answer={answer} />
+}
+
+/**
+ * Suggestion Mode status plus review actions. The bar stays visible after the
+ * mode is switched off while the open scene still holds tracked suggestions,
+ * so the writer can settle them without hunting for the inbox.
+ */
+function SuggestionBarContent({
+  suggesting,
+  pending,
+  answer
+}: {
+  suggesting: boolean
+  pending: number
+  answer?: (accept: boolean) => Promise<void>
+}): React.JSX.Element {
+  const { t } = useTranslation()
+  const visible = suggesting || pending > 0
+  return (
+    <MotionPresence collapse>
+      {visible && (
+        <div>
+          <div className="editor-mode-bar" role="status" data-testid="suggestion-mode-bar">
+            <span>
+              {suggesting ? t('blockStyle.suggestionActive') : t('suggestions.pendingCount', { count: pending })}
+            </span>
+            {pending > 0 && answer && (
+              <>
+                <button type="button" onClick={() => void answer(true)}>
+                  {t('suggestions.acceptAll')}
+                </button>
+                <button type="button" onClick={() => void answer(false)}>
+                  {t('suggestions.rejectAll')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const shell = useShellStore.getState()
+                    if (!shell.inspectorVisible) shell.toggleInspector()
+                    shell.setInspectorTab('inbox')
+                  }}
+                >
+                  {t('suggestions.review')}
+                </button>
+              </>
+            )}
+            {suggesting && (
+              <button type="button" onClick={() => runCommand('write.suggestionMode')}>
+                <Square size={14} strokeWidth={1.75} />
+                {t('blockStyle.exitMode')}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </MotionPresence>
   )
 }

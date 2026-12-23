@@ -124,6 +124,7 @@ async function fixture(t, count = 4) {
   w.MessageChannel = class extends MessageChannel { constructor() { super(); channels.push(this) } }
   w.IS_REACT_ACT_ENVIRONMENT = true
   w.structuredClone = structuredClone
+  w.ResizeObserver = class { observe() {} disconnect() {} }
   w.CSSStyleDeclaration.prototype[Symbol.iterator] = function* () { for (let index = 0; index < this.length; index++) yield this[index] }
   for (const [key, value] of Object.entries({ 'min-prose': 320, 'margin-expanded': 176, gap: 12 }))
     w.document.documentElement.style.setProperty('--nl-writing-' + key, value + 'px')

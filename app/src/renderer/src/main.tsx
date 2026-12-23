@@ -6,6 +6,7 @@ import './styles/base.css'
 import './styles/motion.css'
 import { AppShell } from './shell/AppShell'
 import { SceneNotesWindow } from './shell/SceneNotesWindow'
+import { HelpWindow } from './shell/HelpWindow'
 import { installModalFocus } from './shell/modalFocus'
 import { InlineActionDialog } from './views/editor/InlineActionDialog'
 import { DetachedPane, type DetachedRequest } from './shell/DetachedPane'
@@ -81,7 +82,7 @@ const detached: DetachedRequest | null = detachedView
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    {params.has('sceneNotes') ? <SceneNotesWindow /> : detached ? <DetachedPane request={detached} /> : <AppShell />}
+    {params.has('help') ? <HelpWindow /> : params.has('sceneNotes') ? <SceneNotesWindow /> : detached ? <DetachedPane request={detached} /> : <AppShell />}
     <InlineActionDialog />
   </React.StrictMode>
 )

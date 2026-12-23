@@ -18,10 +18,15 @@ interface StructurePrompt {
   actName: string | null
   selection: WritingSelection | null
   sceneNumber?: number
+  command: WritingStructureRequest['command']
   create(title: string): StructureCommand
 }
 
-function preparePrompt(request: WritingStructureRequest, paneId: string): StructurePrompt {
+function preparePrompt(
+  request: WritingStructureRequest,
+  paneId: string,
+  initialSceneTitle: string
+): StructurePrompt {
   const project = useProjectStore.getState()
   const owner = project.getWritingRegistry()
   if (!owner) throw new Error('writing.workspaceUnavailable')
@@ -36,14 +41,28 @@ function preparePrompt(request: WritingStructureRequest, paneId: string): Struct
       throw new Error('writing.sceneUnavailable')
     }
     return { context, paneId, actName: chapter.act || null, selection: request.selection, sceneNumber: chapter.scenes.length + 1,
+      command: request.command,
       create: title => ({ kind: 'insertScene', title, ...destination }) }
   }
   if (request.command === 'insertChapter') {
     const chapterIndex = chapters.findIndex(chapter => chapter.guid === request.anchor?.chapterGuid)
-    const preceding = chapterIndex < 0 ? chapters.at(-1) : chapters[chapterIndex - 1] ?? chapters[chapterIndex]
-    const actName = request.destination ? request.destination.actName : preceding?.act || null
-    return { context, paneId, actName, selection: request.selection, create: title => ({ kind: 'insertChapter', title,
-      beforeChapterGuid: request.destination ? request.destination.beforeChapterGuid : request.anchor?.chapterGuid ?? null, actName }) }
+    const activeChapter = chapterIndex >= 0 ? chapters[chapterIndex] : chapters.at(-1)
+    const actName = request.destination ? request.destination.actName : activeChapter?.act || null
+    // Without an explicit boundary drop target, + Chapter inserts a fresh empty
+    // chapter immediately AFTER the current chapter without moving any scenes.
+    const beforeChapterGuid = request.destination
+      ? request.destination.beforeChapterGuid
+      : chapterIndex >= 0
+        ? chapters[chapterIndex + 1]?.guid ?? null
+        : null
+    return { context, paneId, actName, selection: request.selection, command: request.command,
+      create: title => ({
+        kind: 'insertChapter',
+        title,
+        beforeChapterGuid,
+        actName,
+        initialSceneTitle
+      }) }
   }
   if (!surface || !request.selection || !request.anchor) throw new Error('writing.sceneUnavailable')
   if (request.selection.anchor.sceneId !== request.selection.focus.sceneId || request.selection.anchor.offset !== request.selection.focus.offset) {
@@ -57,7 +76,8 @@ function preparePrompt(request: WritingStructureRequest, paneId: string): Struct
   if (!snapshot) throw new Error('writing.sceneUnavailable')
   const base = { ref: request.anchor, ...split, expectedHash: snapshot.hash }
   return { context, paneId, actName: chapters.find(chapter => chapter.guid === request.anchor?.chapterGuid)?.act || null,
-    selection: request.selection, create: title => request.command === 'sceneBreak' ? { kind: 'splitScene', ...base } : { kind: 'splitChapter', title, ...base } }
+    selection: request.selection, command: request.command,
+    create: title => request.command === 'sceneBreak' ? { kind: 'splitScene', ...base } : { kind: 'splitChapter', title, ...base } }
 }
 
 export function WritingStructureHost(): React.JSX.Element {
@@ -80,16 +100,20 @@ export function WritingStructureHost(): React.JSX.Element {
     const receive = (event: Event): void => {
       const request = (event as CustomEvent<WritingStructureRequest & { paneId?: string }>).detail
       try {
-        const prepared = preparePrompt(request, request.paneId ?? useShellStore.getState().activePaneId)
+        const prepared = preparePrompt(
+          request,
+          request.paneId ?? useShellStore.getState().activePaneId,
+          t('writing.sceneName', { number: 1 })
+        )
         if (request.command === 'sceneBreak' || request.command === 'insertScene') void run(prepared, prepared.sceneNumber ? t('writing.sceneName', { number: prepared.sceneNumber }) : '')
         else setPrompt(prepared)
       } catch (reason) { setError(String(reason)) }
     }
     window.addEventListener('novalist:writing-structure', receive)
     return () => window.removeEventListener('novalist:writing-structure', receive)
-  }, [])
+  }, [t])
   return <>
-    {prompt && <InputDialog title={`${t('unifiedWriting.insertChapter')} · ${prompt.actName ?? t('structure.unassigned')}`}
+    {prompt && <InputDialog title={`${t(prompt.command === 'chapterHeading' ? 'writing.chapterHeading' : 'unifiedWriting.insertChapter')} · ${prompt.actName ?? t('structure.unassigned')}`}
       onCancel={() => setPrompt(null)} onSubmit={title => void run(prompt, title)} />}
     {(error || status.error) && <div role="alert" className="writing-structure-error"><span>{writingErrorMessage(error ?? status.error!)}</span>
       {status.pending ? <button type="button" disabled={status.busy} onClick={() => void retryWritingStructure().then(() => setError(null)).catch(reason => setError(String(reason)))}>{t('shell.retry')}</button>

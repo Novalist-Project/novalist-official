@@ -145,6 +145,77 @@
 /* ===== Gallery: grid affordance (base grid lives in shell.css) ===== */
 .gallery-item {
   cursor: zoom-in;
+  width: 100%;
+}
+
+.gallery-card {
+  position: relative;
+}
+
+.gallery-card-delete {
+  position: absolute;
+  top: var(--nl-space-sm);
+  inset-inline-end: var(--nl-space-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--nl-space-tightest);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius-sm);
+  background: var(--nl-surface-card);
+  color: var(--nl-text-dim);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.gallery-card:hover .gallery-card-delete,
+.gallery-card:focus-within .gallery-card-delete {
+  opacity: 1;
+}
+
+.gallery-card-delete:hover,
+.gallery-delete-btn:hover {
+  color: var(--nl-danger);
+  border-color: var(--nl-danger);
+}
+
+.gallery-list-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--nl-space-sm);
+}
+
+.gallery-list-entry > .gallery-list-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.gallery-delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--nl-space-sm);
+  border: 1px solid var(--nl-border);
+  border-radius: var(--nl-radius-sm);
+  background: transparent;
+  color: var(--nl-text-dim);
+  cursor: pointer;
+}
+
+.gallery-lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nl-space-sm);
+}
+
+.gallery-delete-warning {
+  color: var(--nl-danger);
+}
+
+.gallery-delete-places {
+  margin: 0;
+  padding-inline-start: var(--nl-space-lg);
 }
 
 /* ===== Gallery: view toggle ===== */

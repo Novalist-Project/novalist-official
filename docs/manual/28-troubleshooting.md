@@ -138,7 +138,7 @@ Novalist checks for updates on startup (in installed builds) and from **Help →
 
 ## The manual and startup
 
-- Use **Help → User manual** in the menu bar to open this manual inside the app: a searchable, readable overlay with every page. It opens at the page for whatever you were looking at, and the page list down the side is still there to browse or search the rest. It ships without a keyboard shortcut; give it one in Settings → Keyboard shortcuts if you want one.
+- Use **Help → User manual** in the menu bar, or `F1`, to open this manual inside the app: a searchable, readable manual with every page, in its own window on the desktop so you can keep it beside your writing. It opens at the page for whatever you were looking at, and the page list down the side is still there to browse or search the rest.
 - A brief **splash** appears while the core process starts and the update check runs, then the main window opens.
 
 ## Reporting bugs

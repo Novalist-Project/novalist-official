@@ -1,76 +1,49 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { dismissTour, enterWriting, launchApp, seedBook } from './harness'
 
-/**
- * A character is recognised by their surname too.
- *
- * Only the composed display name and the bare given name were ever matched, so
- * "Mira" lit up in the prose and "Frost" did not - and a character is called by
- * their surname by everyone who does not know them well, which in most books is
- * most people. Half the mentions of a name went unrecognised.
- *
- * Two characters sharing a surname make it ambiguous, and an ambiguous text is
- * dropped rather than pointed at one of them arbitrarily. That rule already
- * governs every other matched text, and the second half here checks the
- * surname is not an exception to it - which is the "rare cases" the writer who
- * asked for this was willing to live with, and it costs them nothing.
- */
-
-/**
- * Whether the editor treats `word` in the prose as a name it knows.
- *
- * Plain names are not wrapped in the DOM - they are found by hit-testing the
- * prose - so the only honest way to ask is to hover one and see whether the
- * card the writer would see comes up.
- */
-async function isRecognised(
-  page: import('@playwright/test').Page,
-  word: string
-): Promise<boolean> {
+async function expectNameHover(page: Page, word: string, recognised: boolean): Promise<void> {
   const editor = page.frameLocator('.editor-frame').locator('#editor')
+  const paragraph = editor.locator('p').filter({ hasText: word }).first()
   const card = page.locator('.peek-card-anchor')
-  // Leave both the prose and any previous card, and wait for its actual exit.
-  // Moving down within the editor can still hit the nearest name.
-  await page.mouse.move(0, 0)
-  await expect(card).toBeHidden()
 
-  const hoverWord = async (): Promise<void> => {
-    // Measuring again cannot recover a word that remains above the viewport.
-    await editor.locator('p').filter({ hasText: word }).first().scrollIntoViewIfNeeded()
-    const local = await editor.evaluate((el, needle: string) => {
+  await expect(editor.locator('[data-writing-scene] > .nv-page')).toHaveCount(1)
+  await expect(async () => {
+    // Re-enter after reflow so the editor sends a fresh hover event.
+    await page.mouse.move(0, 0)
+    await expect(card).toHaveCount(0)
+    await paragraph.scrollIntoViewIfNeeded()
+    const { position, alias } = await paragraph.evaluate((el, needle) => {
       const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
-      let node = walker.nextNode()
-      while (node) {
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
         const at = (node.textContent ?? '').indexOf(needle)
-        if (at >= 0) {
-          const range = document.createRange()
-          range.setStart(node, at)
-          range.setEnd(node, at + needle.length)
-          // A range can span lines; hover an actual text fragment.
-          const r = range.getClientRects()[0]
-          return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
+        if (at < 0) continue
+        const range = document.createRange()
+        range.setStart(node, at)
+        range.setEnd(node, at + needle.length)
+        const rect = range.getClientRects()[0]
+        const x = rect.left + rect.width / 2
+        const y = rect.top + rect.height / 2
+        const box = el.getBoundingClientRect()
+        const editorWindow = window as typeof window & {
+          findEntityAtPoint(x: number, y: number): { alias: string } | null
         }
-        node = walker.nextNode()
+        return {
+          position: { x: x - box.left - el.clientLeft, y: y - box.top - el.clientTop },
+          alias: editorWindow.findEntityAtPoint(x, y)?.alias ?? null
+        }
       }
-      return null
+      throw new Error(`Missing word in prose: ${needle}`)
     }, word)
-    if (!local) throw new Error(`"${word}" is not in the prose`)
-    const frame = (await page.locator('.editor-frame').boundingBox())!
-    expect(local.x).toBeGreaterThan(0)
-    expect(local.x).toBeLessThan(frame.width)
-    expect(local.y).toBeGreaterThan(0)
-    expect(local.y).toBeLessThan(frame.height)
-    await page.mouse.move(frame.x + local.x, frame.y + local.y)
-  }
 
-  await hoverWord()
-  // Page-view setup can reflow the prose after typing. Waiting on the card at
-  // a single old coordinate leaves the pointer in the page margin forever.
-  // Re-measure the word on each attempt so we keep hovering the actual name.
-  return expect.poll(async () => {
-    await hoverWord()
-    return card.isVisible()
-  }, { timeout: 6_000 }).toBe(true).then(() => true).catch(() => false)
+    // A missed pointer or timeout must never count as an ambiguous surname.
+    expect(alias).toBe(recognised ? word : null)
+    await paragraph.hover({ position, timeout: 2_000 })
+    if (recognised) {
+      await expect(card.locator('.peek-title')).toHaveText('Mira Frost', { timeout: 2_000 })
+    } else {
+      await expect(card).toHaveCount(0)
+    }
+  }).toPass({ timeout: 15_000 })
 }
 
 test('a surname is recognised in the prose', async () => {
@@ -109,8 +82,8 @@ test('a surname is recognised in the prose', async () => {
     await expect(editor).toContainText('kettle', { timeout: 15_000 })
 
     // Both halves of the name, not just the one her friends use.
-    expect(await isRecognised(page, 'Mira')).toBe(true)
-    expect(await isRecognised(page, 'Frost')).toBe(true)
+    await expectNameHover(page, 'Mira', true)
+    await expectNameHover(page, 'Frost', true)
   } finally { await h.close() }
 })
 
@@ -139,7 +112,7 @@ test('a surname two characters share is left alone rather than guessed at', asyn
 
     // The given name still resolves; the shared surname points at nobody, which
     // is better than pointing at whichever entry happened to be loaded first.
-    expect(await isRecognised(page, 'Mira')).toBe(true)
-    expect(await isRecognised(page, 'Frost')).toBe(false)
+    await expectNameHover(page, 'Mira', true)
+    await expectNameHover(page, 'Frost', false)
   } finally { await h.close() }
 })

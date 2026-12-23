@@ -75,7 +75,39 @@ public sealed partial class ExtensionGalleryService
         return target;
     }
 
-    public async Task InstallExtensionAsync(string zipPath, GalleryEntry entry, GalleryRelease release, CancellationToken ct = default)
+    public Task InstallExtensionAsync(string zipPath, GalleryEntry entry, GalleryRelease release, CancellationToken ct = default)
+        => InstallExtensionCoreAsync(zipPath, entry, release, installedFromGallery: true, ct);
+
+    public async Task<string> InstallExtensionFromZipAsync(string zipPath, string repo, string version, CancellationToken ct = default)
+    {
+        var id = ReadManifestIdFromZip(zipPath);
+        var targetDir = ResolveExtensionDirectory(id);
+        if (Directory.Exists(targetDir))
+            throw new ExtensionAlreadyInstalledException(id);
+
+        var entry = new GalleryEntry { Id = id, Repo = repo };
+        var release = new GalleryRelease { Version = version };
+        await InstallExtensionCoreAsync(zipPath, entry, release, installedFromGallery: false, ct);
+        return id;
+    }
+
+    private static string ReadManifestIdFromZip(string zipPath)
+    {
+        using var archive = ZipFile.OpenRead(zipPath);
+        var manifestEntry = archive.Entries.FirstOrDefault(e =>
+            string.Equals(e.FullName.Replace('\\', '/'), "extension.json", StringComparison.OrdinalIgnoreCase));
+        if (manifestEntry is null)
+            throw new InvalidOperationException("ZIP does not contain extension.json at the root level.");
+
+        using var stream = manifestEntry.Open();
+        var manifest = JsonSerializer.Deserialize<ManifestIdCheck>(stream, JsonOptions);
+        if (manifest is null || string.IsNullOrWhiteSpace(manifest.Id))
+            throw new InvalidOperationException("extension.json is missing a valid \"id\".");
+
+        return manifest.Id;
+    }
+
+    private async Task InstallExtensionCoreAsync(string zipPath, GalleryEntry entry, GalleryRelease release, bool installedFromGallery, CancellationToken ct)
     {
         var targetDir = ResolveExtensionDirectory(entry.Id);
 
@@ -145,7 +177,7 @@ public sealed partial class ExtensionGalleryService
         // Write store-meta.json
         var meta = new ExtensionStoreMeta
         {
-            InstalledFromGallery = true,
+            InstalledFromGallery = installedFromGallery,
             Repo = entry.Repo,
             InstalledVersion = release.Version,
             InstalledAt = DateTime.UtcNow

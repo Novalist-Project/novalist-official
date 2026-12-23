@@ -60,6 +60,11 @@ public sealed class UiBridge
     public void SceneAnnotationsChanged(string workspaceId, long workspaceEpoch, SceneRef reference)
         => Send("writing/annotationsChanged", new { workspaceId, workspaceEpoch, reference });
 
+    internal void WritingContentChanged(string workspaceId, long workspaceEpoch, SceneRef reference, string hash, int wordCount)
+        => Send("writing/contentChanged", new { workspaceId, workspaceEpoch, reference, hash, wordCount });
+
+    internal void TimelineChanged() => Send("timeline/changed", null);
+
     /// <summary>New imported records let open library views merge them into their lists.</summary>
     public void ImportChanged(string? target = null, string? id = null)
         => Send("importApi/changed", id == null ? null : new { target, id });

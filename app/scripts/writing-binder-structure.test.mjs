@@ -36,8 +36,8 @@ test('chapter boundary insertion inherits preceding act and named creation joins
   await state.createChapter('Boundary', 3)
   await state.createChapter('In A', undefined, 'A')
   assert.deepEqual(calls, [
-    { kind: 'insertChapter', title: 'Boundary', beforeChapterGuid: 'b1', actName: 'A' },
-    { kind: 'insertChapter', title: 'In A', beforeChapterGuid: 'b1', actName: 'A' }
+    { kind: 'insertChapter', title: 'Boundary', beforeChapterGuid: 'b1', actName: 'A', initialSceneTitle: 'writing.sceneName' },
+    { kind: 'insertChapter', title: 'In A', beforeChapterGuid: 'b1', actName: 'A', initialSceneTitle: 'writing.sceneName' }
   ])
 })
 
@@ -45,7 +45,7 @@ test('dated chapter creation journals its date range in the same structural acti
   const { state, calls } = setup()
   const dateRange = { start: '2042-03-05', end: '2042-03-06', note: 'Arrival' }
   await state.createChapter('Dated', undefined, 'A', dateRange)
-  assert.deepEqual(calls, [{ kind: 'insertChapter', title: 'Dated', beforeChapterGuid: 'b1', actName: 'A', dateRange }])
+  assert.deepEqual(calls, [{ kind: 'insertChapter', title: 'Dated', beforeChapterGuid: 'b1', actName: 'A', dateRange, initialSceneTitle: 'writing.sceneName' }])
 })
 
 test('scene moves resolve full-order destinations after removing movers', async () => {

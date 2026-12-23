@@ -459,8 +459,10 @@ test('WritingPaneController.changeHistory navigates when undone scene is outside
   const returned = []
   const restored = []
   let historyResult = { status: 'applied', selection: { anchor: { sceneId: 'scene-a', offset: 2 }, focus: { sceneId: 'scene-a', offset: 2 } } }
+  const store = { useProjectStore: { getState: () => ({}) }, editorPane: () => ({}) }
   const { WritingPaneController } = loadRendererSource('src/views/editor/writingPaneController.ts', {
-    '../../stores/projectStore': { useProjectStore: { getState: () => ({}) }, editorPane: () => ({}) },
+    '../../stores/projectStore': store,
+    './writingViewPosition': loadRendererSource('src/views/editor/writingViewPosition.ts', { '../../stores/projectStore': store }),
     '../../stores/shellStore': { useShellStore: { getState: () => ({ activePaneId: 'pane-1' }) } },
     '../../stores/writingHistory': {
       acceptSharedWritingTransaction() {}, acceptWritingTransaction() {},

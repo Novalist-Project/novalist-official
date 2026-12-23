@@ -37,12 +37,6 @@ export function pushEditorSettings(editor: EditorWindow, initial = false): void 
     Array.isArray(words) ? words.filter((word): word is string => typeof word === 'string') : []
   )
   pushWritingTypography(editor, eff)
-  editor.setReadingComfort(
-    eff.editorLineHeight,
-    eff.editorLetterSpacing,
-    eff.editorParagraphSpacing,
-    eff.editorFirstLineIndent
-  )
   if (!initial || eff.readabilityHighlighting) {
     editor.setReadabilityEnabled(eff.readabilityHighlighting)
   }
@@ -66,9 +60,6 @@ export function pushEditorSettings(editor: EditorWindow, initial = false): void 
   const pageView = eff.pageViewEnabled
   if (!initial || pageView) {
     editor.setPageView(pageView)
-  }
-  if (!initial || eff.enableBookParagraphSpacing) {
-    editor.setBookParagraphSpacing(eff.enableBookParagraphSpacing)
   }
   if (!initial || eff.grammarCheckEnabled) {
     editor.setGrammarCheckEnabled(eff.grammarCheckEnabled)
@@ -212,6 +203,11 @@ export function pushEditorConfig(editor: EditorWindow, t: TFunction): void {
       comment: t('blockStyle.comment'),
       footnote: t('blockStyle.footnote'),
       dismiss: t('editor.contextMenu.dismiss'),
+      disableRule: t('editor.contextMenu.disableRule'),
+      acceptSuggestion: t('suggestions.accept'),
+      rejectSuggestion: t('suggestions.reject'),
+      suggestionInserted: t('suggestions.inserted'),
+      suggestionDeleted: t('suggestions.deleted'),
       quickEdit: t('writing.quickEdit'),
       paragraphStyle: t('blockStyle.label'),
       style_body: t('blockStyle.body'),

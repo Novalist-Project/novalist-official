@@ -208,9 +208,9 @@ test('Bug 10: floating toolbar Comment/Footnote and grammar popup Dismiss are lo
   dom.window.close()
 })
 
-test('Bugs 11 & 12: built-in templates/presets/structures and word-count plurals localize across all 5 languages', async () => {
+test('Bugs 11 & 12: built-in templates/presets/structures and word-count plurals localize across all 6 languages', async () => {
   const locales = Object.fromEntries(
-    ['en', 'de', 'zh-CN', 'ar', 'ru'].map((lang) => [lang, flatten(readLocale(lang))])
+    ['en', 'de', 'zh-CN', 'ar', 'ru', 'it'].map((lang) => [lang, flatten(readLocale(lang))])
   )
 
   for (const key of [
@@ -229,12 +229,12 @@ test('Bugs 11 & 12: built-in templates/presets/structures and word-count plurals
     'structure.templates.heroJourney.name',
     'structure.templates.sevenPoint.name'
   ]) {
-    for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru']) {
+    for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru', 'it']) {
       assert.ok(locales[lang][key]?.trim().length > 0, `Missing ${lang}::${key}`)
     }
   }
 
-  for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru']) {
+  for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru', 'it']) {
     const i18n = createInstance()
     await i18n.init({
       lng: lang,
@@ -288,9 +288,9 @@ test('Bug 13: Russian ЙЦУКЕН Ctrl+/ resolves to slash without breaking US,
   assert.equal(resolve({ key: 'ظ', code: 'Slash' }), '/')
 })
 
-test('Bug 14: all 5 locale files contain zero emoji or dingbat glyphs', () => {
+test('Bug 14: all 6 locale files contain zero emoji or dingbat glyphs', () => {
   const prohibited = /[\u2600-\u27bf\u{1f300}-\u{1faff}]/u
-  for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru']) {
+  for (const lang of ['en', 'de', 'zh-CN', 'ar', 'ru', 'it']) {
     const raw = readRenderer(`src/locales/${lang}.json`)
     assert.doesNotMatch(raw, prohibited, `Prohibited dingbat/emoji found in ${lang}.json`)
   }

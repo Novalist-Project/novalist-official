@@ -51,7 +51,7 @@ function setGrammarIssues(issuesJson, requestId) {
             const flaggedText = plainText.substring(issue.offset, issue.offset + issue.length);
             return !isKnownEntity(flaggedText)
                 && !isLearnedSpelling(issue, flaggedText)
-                && !window.NovalistEditorState.dismissedGrammarIssues.has(window.grammarIssueKey(issue));
+                && !window.isDismissedGrammarIssue(issue, flaggedText);
         });
         logToHost("setGrammarIssues: filtered issues count = " + window.NovalistEditorState.grammarIssues.length);
     } catch (ex) {
@@ -91,16 +91,131 @@ function isKnownEntity(text) {
     return false;
 }
 
-function clearGrammarHighlights(root = window.getWritingServiceRoot?.() || window.NovalistEditorState.editor) {
+function unwrapSpan(span) {
+    const parent = span.parentNode;
+    if (!parent) return;
+    while (span.firstChild) parent.insertBefore(span.firstChild, span);
+    parent.removeChild(span);
+}
+
+function clearGrammarHighlights(
+    root = window.getWritingServiceRoot?.() || window.NovalistEditorState.editor,
+    preserveSelection = true
+) {
+    if (!root) return;
     const marks = root.querySelectorAll('.grammar-issue, .proofing-dismissed');
     if (marks.length === 0) return;
-    for (const mark of marks) {
-        const parent = mark.parentNode;
-        while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
-        parent.removeChild(mark);
-    }
+    const live = preserveSelection && document.contains(root);
+    const savedSelection = live ? captureProofingSelection() : null;
+    const savedDictation = live ? window.captureDictationPosition?.() : null;
+    const scrollTop = live ? window.NovalistEditorState.wrapper.scrollTop : null;
+    for (const mark of marks) unwrapSpan(mark);
     // Normalize adjacent text nodes
     root.normalize();
+    if (live) {
+        window.restoreDictationPosition?.(savedDictation, true);
+        restoreProofingSelection(savedSelection);
+        if (scrollTop !== null) window.setWritingScroll(scrollTop);
+    }
+}
+
+/**
+ * Unwraps any .grammar-issue span touching the current selection before an edit
+ * lands, preventing Chromium Blink's TypingStyle from copying wavy proofing
+ * underlines onto newly typed text or trapping trailing keystrokes inside the span.
+ */
+function unwrapGrammarIssueAtSelection(root = window.getWritingServiceRoot?.() || window.NovalistEditorState.editor) {
+    if (!root || !document.contains(root)) return false;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) return false;
+    const range = sel.getRangeAt(0);
+    if (!root.contains(range.startContainer) && !root.contains(range.endContainer)) return false;
+    const touched = new Set();
+    const collect = (node) => {
+        const el = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+        const span = el?.closest?.('.grammar-issue');
+        if (span && root.contains(span)) touched.add(span);
+    };
+    collect(range.startContainer);
+    collect(range.endContainer);
+    if (range.startContainer.nodeType === Node.ELEMENT_NODE) {
+        collect(range.startContainer.childNodes[range.startOffset]);
+        collect(range.startContainer.childNodes[range.startOffset - 1]);
+    }
+    if (range.collapsed && range.startContainer.nodeType === Node.TEXT_NODE) {
+        if (range.startOffset === 0) collect(range.startContainer.previousSibling);
+        if (range.startOffset === range.startContainer.length) collect(range.startContainer.nextSibling);
+    }
+    if (!range.collapsed) {
+        for (const span of root.querySelectorAll('.grammar-issue')) {
+            if (range.intersectsNode(span)) touched.add(span);
+        }
+    }
+    if (touched.size === 0) return false;
+    const indices = new Set();
+    for (const span of touched) {
+        const idx = span.getAttribute('data-issue-index');
+        if (idx !== null) indices.add(idx);
+    }
+    const allSpans = new Set(touched);
+    for (const idx of indices) {
+        for (const span of root.querySelectorAll('.grammar-issue[data-issue-index="' + idx + '"]')) {
+            allSpans.add(span);
+        }
+    }
+    const savedSelection = captureProofingSelection();
+    const savedDictation = window.captureDictationPosition?.();
+    const scrollTop = window.NovalistEditorState.wrapper.scrollTop;
+    for (const span of allSpans) {
+        span.className = '';
+        span.removeAttribute('style');
+        span.removeAttribute('data-issue-type');
+        span.removeAttribute('data-issue-index');
+        unwrapSpan(span);
+    }
+    root.normalize();
+    window.restoreDictationPosition?.(savedDictation, true);
+    restoreProofingSelection(savedSelection);
+    window.setWritingScroll(scrollTop);
+    return true;
+}
+
+/**
+ * Strips Blink-synthesized inline spans whose style leaked from a wavy
+ * .grammar-issue underline during typing/backspacing.
+ */
+function stripLeakedProofingUnderlines(root, preserveSelection = false) {
+    if (!root) return false;
+    const candidates = root.querySelectorAll('span[style*="wavy"], span[style*="text-decoration-style"]');
+    const leaked = [];
+    for (const span of candidates) {
+        if (span.classList.contains('grammar-issue') || span.classList.contains('proofing-dismissed')) continue;
+        const style = span.style;
+        const hasWavy = style.textDecorationStyle === 'wavy'
+            || (style.textDecoration || '').includes('wavy');
+        if (!hasWavy) continue;
+        leaked.push(span);
+    }
+    if (leaked.length === 0) return false;
+    const live = preserveSelection && document.contains(root);
+    const savedSelection = live ? captureProofingSelection() : null;
+    const scrollTop = live ? window.NovalistEditorState.wrapper.scrollTop : null;
+    for (const span of leaked) {
+        span.style.removeProperty('text-decoration');
+        span.style.removeProperty('text-decoration-line');
+        span.style.removeProperty('text-decoration-style');
+        span.style.removeProperty('text-decoration-color');
+        span.style.removeProperty('text-decoration-skip-ink');
+        if (!span.getAttribute('style')?.trim() && !span.className && span.attributes.length <= 1) {
+            unwrapSpan(span);
+        }
+    }
+    if (live) {
+        root.normalize();
+        restoreProofingSelection(savedSelection);
+        if (scrollTop !== null) window.setWritingScroll(scrollTop);
+    }
+    return true;
 }
 
 function buildGrammarPlainTextMap() {
@@ -210,8 +325,8 @@ function applyGrammarHighlights() {
         window.setWritingScroll(scrollTop);
     };
 
-    // Remove existing highlights
-    clearGrammarHighlights();
+    // Remove existing highlights (selection is already captured above)
+    clearGrammarHighlights(undefined, false);
 
     // clearGrammarHighlights() normalizes the editor, merging adjacent text
     // nodes, which invalidates the live caret even when there is nothing to
@@ -338,8 +453,10 @@ Object.assign(window, {
     setGrammarCheckEnabled,
     setGrammarIssues,
     setSpellingDictionary,
-    isKnownEntity,
     clearGrammarHighlights,
+    unwrapGrammarIssueAtSelection,
+    stripLeakedProofingUnderlines,
+    isKnownEntity,
     buildGrammarPlainTextMap,
     isCaretInEditor,
     captureProofingSelection,

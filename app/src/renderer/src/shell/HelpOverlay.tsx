@@ -212,9 +212,11 @@ export interface HelpOverlayProps {
   onClose(): void
   /** Open directly on the current view/setting/feature rather than the index. */
   initialTarget?: ManualTarget
+  /** Renders full-bleed inside an independent Help window instead of a modal overlay. */
+  standalone?: boolean
 }
 
-export function HelpOverlay({ onClose, initialTarget }: HelpOverlayProps): React.JSX.Element {
+export function HelpOverlay({ onClose, initialTarget, standalone = false }: HelpOverlayProps): React.JSX.Element {
   const { t } = useTranslation()
   const present = useMotionPresent()
   const pages = useMemo(() => buildManualPages(), [])
@@ -314,8 +316,8 @@ export function HelpOverlay({ onClose, initialTarget }: HelpOverlayProps): React
 
   return (
     <div
-      className="help-overlay"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+      className={standalone ? 'help-overlay standalone' : 'help-overlay'}
+      onPointerDown={(e) => !standalone && e.target === e.currentTarget && onClose()}
     >
       <div
         ref={dialogRef}

@@ -8,6 +8,25 @@ namespace Novalist.Core.Tests.Services;
 public class GrammarCheckServiceAuthTests
 {
     [Fact]
+    public async Task CheckAsync_FiltersMutedRulesEvenWhenServerIgnoresThem()
+    {
+        const string json = """
+            {"matches":[
+              {"message":"Muted","offset":0,"length":1,"rule":{"id":"MUTE"}},
+              {"message":"Keep","offset":1,"length":1,"rule":{"id":"KEEP","description":"Visible"}}
+            ]}
+            """;
+        using var http = new HttpClient(new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(json)
+        }));
+        var service = new GrammarCheckService(http) { DisabledRules = [" mute ", "MUTE", " "] };
+        var issue = Assert.Single(await service.CheckAsync("ab", "en-US"));
+        Assert.Equal("KEEP", issue.RuleId);
+        Assert.Equal("Visible", issue.RuleName);
+    }
+
+    [Fact]
     public async Task CheckAsync_IncludesCredentialsInForm_UsesPlusEndpointByDefault()
     {
         HttpRequestMessage? captured = null;

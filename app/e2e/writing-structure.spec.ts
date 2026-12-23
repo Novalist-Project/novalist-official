@@ -67,7 +67,7 @@ test('chapter heading splits at the caret and carries the remaining scenes into 
       editor.restoreWritingSelection({ anchor: caret, focus: caret })
       editor.requestWritingStructure('chapterHeading')
     }, chapter.scenes[0].id)
-    const dialog = h.page.getByRole('dialog', { name: /Insert chapter/ })
+    const dialog = h.page.getByRole('dialog', { name: /Chapter heading/ })
     await dialog.locator('input').fill('The turn')
     await dialog.getByRole('button', { name: 'OK', exact: true }).click()
     await expect(frame.locator('.writing-chapter-heading')).toContainText(['Original', 'The turn', 'Empty', 'Later'])

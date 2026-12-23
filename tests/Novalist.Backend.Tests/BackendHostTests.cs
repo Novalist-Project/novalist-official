@@ -22,6 +22,30 @@ public class BackendHostTests
     }
 
     [Fact]
+    public async Task GalleryReferencesAndDeleteRoundTripThroughHost()
+    {
+        using var root = new TestHelpers.TempDir();
+        using var host = new BackendHost(Path.Combine(root.Path, "settings"));
+        var (serverStream, clientStream) = FullDuplexStream.CreatePair();
+        host.Attach(serverStream, serverStream);
+        using var client = CreateClient(clientStream);
+        await client.InvokeAsync<ProjectStateDto>("project/create", root.Path, "Project", "Book");
+        var source = Path.Combine(root.Path, "cover.png");
+        await File.WriteAllBytesAsync(source, [1]);
+        var image = await client.InvokeAsync<GalleryImageDto>("gallery/import", source);
+        host.Workspace.Projects.ActiveBook!.CoverImage = image.Path;
+        var catalog = await client.InvokeAsync<GalleryCatalogDto>("gallery/setCollection", image.Path, "Covers");
+        Assert.Single(catalog.Collections);
+        var references = await client.InvokeAsync<GalleryImageReferencesDto>("gallery/references", image.Path);
+        Assert.Equal(1, references.Count);
+        Assert.Equal("Book", Assert.Single(references.Sources));
+        var after = await client.InvokeAsync<GalleryCatalogDto>("gallery/delete", image.Path);
+        Assert.Empty(after.Images);
+        Assert.Empty(after.Collections);
+        Assert.True(File.Exists(source));
+    }
+
+    [Fact]
     public async Task RendererProjectSceneAndCodexRequestsReachTheHostsFileCoordinator()
     {
         var root = Path.Combine(Path.GetTempPath(), "nl-coordinated-host-" + Guid.NewGuid().ToString("N"));

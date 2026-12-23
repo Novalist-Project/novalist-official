@@ -57,6 +57,13 @@ window.NovalistEditorState.editor.addEventListener('compositionend', () => {
     }, 0);
 });
 
+window.NovalistEditorState.editor.addEventListener('beforeinput', (event) => {
+    if (window.NovalistEditorState.isSettingContent || window.isCompositionInput(event)) return;
+    if (!event.inputType || /^(insert|delete)/.test(event.inputType)) {
+        window.unwrapGrammarIssueAtSelection?.();
+    }
+});
+
 window.NovalistEditorState.editor.addEventListener('input', window.handleEditorInput);
 
 window.NovalistEditorState.editor.addEventListener('beforeinput', (e) => {

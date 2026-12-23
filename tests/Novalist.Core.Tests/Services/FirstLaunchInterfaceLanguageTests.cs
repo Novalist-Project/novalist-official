@@ -11,6 +11,8 @@ public class FirstLaunchInterfaceLanguageTests
     [Theory]
     [InlineData("ru-RU", "ru")]
     [InlineData("ru-KZ", "ru")]
+    [InlineData("it-IT", "it")]
+    [InlineData("it-CH", "it")]
     [InlineData("fr-FR", "en")]
     public async Task FirstLaunchUsesTheOperatingSystemLanguageWhateverItsRegion(string culture, string expected)
     {

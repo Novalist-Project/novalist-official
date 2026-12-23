@@ -264,11 +264,13 @@ function setTheme(...colors) {
 }
 
 /** Leading, letter spacing and first-line indent, same contract as the scene editor. */
-function setReadingComfort(lineHeight, letterSpacing, firstLineIndent) {
+function setReadingComfort(lineHeight, letterSpacing, paragraphSpacing, firstLineIndent) {
     const root = document.documentElement;
     root.style.setProperty('--line-height', lineHeight > 0 ? String(lineHeight) : '1.6');
     root.style.setProperty(
         '--letter-spacing', letterSpacing ? letterSpacing + 'px' : 'normal');
+    root.style.setProperty(
+        '--paragraph-spacing', (paragraphSpacing >= 0 ? paragraphSpacing : 0.75) + 'em');
     root.style.setProperty(
         '--first-line-indent', (firstLineIndent >= 0 ? firstLineIndent : 0) + 'em');
 }
@@ -343,7 +345,7 @@ function sanitizePastedHtml(html) {
             const weight = window.pastedStyleValue(style, 'font-weight');
             const numericWeight = Number.parseFloat(weight);
             if (/^bold/i.test(weight) || (Number.isFinite(numericWeight) && numericWeight >= 600)) allowed['font-weight'] = 'bold';
-            if (/^italic/.test(window.pastedStyleValue(style, 'font-style'))) allowed['font-style'] = 'italic';
+            if (window.pastedStyleValue(style, 'font-style').startsWith('italic')) allowed['font-style'] = 'italic';
             if (/text-decoration\s*:\s*underline/i.test(style)) allowed['text-decoration'] = 'underline';
             const alignMatch = style.match(/text-align\s*:\s*(left|center|right|justify)/i);
             if (alignMatch) allowed['text-align'] = alignMatch[1];

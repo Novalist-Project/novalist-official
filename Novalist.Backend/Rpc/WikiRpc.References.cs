@@ -246,7 +246,7 @@ public sealed partial class WikiRpc
         foreach (var o in c.ChapterOverrides)
         {
             var changes = new List<WikiFieldDto>();
-            AddField(changes, "entityEditor.name", o.Name);
+            AddField(changes, "entityEditor.firstName", o.Name);
             AddField(changes, "entityEditor.surname", o.Surname);
             AddField(changes, "entityEditor.gender", o.Gender);
             AddField(changes, "entityEditor.age", o.Age);

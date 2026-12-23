@@ -389,3 +389,22 @@
   border-top: 1px solid var(--nl-border-subtle);
   padding-top: var(--nl-space-md);
 }
+
+.github-install-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--nl-space-sm);
+  margin-top: var(--nl-space-md);
+  padding: var(--nl-space-sm) var(--nl-space-md);
+  border: 1px solid var(--nl-warning);
+  border-radius: var(--nl-radius-md);
+  background: var(--nl-surface-card);
+  color: var(--nl-text-dim);
+  font-size: var(--nl-font-ui);
+}
+
+.github-install-warning svg {
+  flex-shrink: 0;
+  color: var(--nl-warning);
+  margin-top: var(--nl-space-tightest);
+}

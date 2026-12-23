@@ -90,7 +90,7 @@ test('continuous editor follows the approved document hierarchy and compact scen
   await page.screenshot({ path: testInfo.outputPath('editor-desktop.png') })
   await page.locator('.writing-structure-action').first().click()
   await page.locator('.writing-structure-action').last().click()
-  expect(await page.evaluate('window.structures')).toEqual(['sceneBreak', 'chapterHeading'])
+  expect(await page.evaluate('window.structures')).toEqual(['sceneBreak', 'insertChapter'])
 })
 
 test('German synopsis controls keep UI sizing with large prose and dimming', async ({ page }, testInfo) => {
@@ -206,7 +206,14 @@ test('narrow writing pane keeps synopsis above prose without horizontal overflow
   expect(rail!.y + rail!.height).toBeLessThanOrEqual(prose!.y)
   expect(await panel.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1)
   await panel.locator('button[aria-expanded]').click()
-  await expect(canvas.locator('.writing-synopsis-popover')).toBeVisible()
+  const popover = canvas.locator('.writing-synopsis-popover')
+  await expect(popover).toBeVisible()
+  await popover.locator('textarea').fill('Line one of the outline.\nLine two grows the popover.\nLine three stays inside the frame.')
+  await expect.poll(() => popover.evaluate(element => {
+    const bounds = element.getBoundingClientRect()
+    const viewport = element.ownerDocument.documentElement
+    return bounds.left >= 0 && bounds.top >= 0 && bounds.right <= viewport.clientWidth && bounds.bottom <= viewport.clientHeight
+  })).toBe(true)
   expect(await panel.boundingBox()).toEqual(rail)
   expect(await canvas.locator('.writing-scene').first().boundingBox()).toEqual(prose)
   const width = await canvas.locator('body').evaluate(body => [body.scrollWidth, body.ownerDocument.documentElement.clientWidth])

@@ -20,7 +20,9 @@ const sources: Record<string, string> = {
   MotionPresence: `export const MotionPresence = ({ children }) => children; export const useMotionPresent = () => true;`,
   commands: `export const runCommand = command => window.commands.push(command);`,
   commandContext: `export const updateEditorSetting = patch => window.updateAppearanceSettings(patch);`,
-  sharedWritingSessions: `export const getSharedWritingSession = () => { throw Error('Unexpected shared owner'); };`,
+  sharedWritingSessions: `export const getSharedWritingSession = () => { throw Error('Unexpected shared owner'); };
+export const findSharedWritingSession = () => undefined;
+export const observeSharedWritingSession = () => () => {};`,
   writingStructure: `export const executeWritingStructure = async command => { window.metadataWrites.push(command); };`,
   hostBridgeStore: `export const useHostBridgeStore = { getState: () => ({ pushToast: message => { throw Error(message); } }) };`,
   sharedMarkdown: `export const openSharedMarkdown = async () => ({ text: 'Shared synopsis', extension: [], attach() {}, detach() {}, refresh: async () => {}, flush: async () => {} });`,

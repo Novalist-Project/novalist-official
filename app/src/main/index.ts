@@ -37,6 +37,7 @@ import { registerProtocolSchemes, registerProtocolHandlers } from './protocols'
 import { SCHEME, parseDeepLink, deepLinkFromArgv, type DeepLink } from './deeplink'
 import { installFocusWindow } from './focus-window'
 import { registerSceneNotesWindow } from './scene-notes-window'
+import { registerHelpWindow } from './help-window'
 import { linuxPasswordStoreSwitch, sessionBusNames } from './linux-password-store'
 import { RestartAfterQuit, UI_DIRECTION_SWITCH, asDirection, launchedDirection, readStoredDirection, relaunchOptions, rememberDirection, restartNeeded, uiDirectionSwitch } from './ui-direction'
 
@@ -255,6 +256,7 @@ function createWindow(): BrowserWindow {
 }
 
 registerSceneNotesWindow(attachWindowLifecycle, () => mainWindow)
+registerHelpWindow(attachWindowLifecycle)
 
 /**
  * The main window, opened if it is gone and brought forward if it is not.

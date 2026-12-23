@@ -1224,7 +1224,11 @@
     "narrationPrepare": "⁧تحضير⁩",
     "narrationPrepareWithSize": "⁧تحضير ({{size}} جيجا تنزيل)⁩",
     "narrationWhereDesc": "⁧الأداء والأصوات لكل شخصية والتوجيه لكل سطر موجودة في عرض السرد الصوتي.⁩",
-    "narrationOpen": "⁧فتح السرد الصوتي⁩"
+    "narrationOpen": "⁧فتح السرد الصوتي⁩",
+    "grammarCheckDisabledRules": "⁧القواعد المعطلة⁩",
+    "grammarCheckDisabledRulesDesc": "⁧قواعد أُوقفت من اقتراح تدقيق. تبقى متوقفة في كل المشاريع حتى تُعاد إلى العمل هنا.⁩",
+    "grammarCheckClearDisabledRules": "⁧إعادة تشغيل الكل⁩",
+    "grammarCheckEnableRule": "⁧إعادة تشغيل {{rule}}⁩"
   },
   "hotkeys": {
     "searchPlaceholder": "⁧تصفية الاختصارات...⁩",
@@ -2074,7 +2078,8 @@
       "groupCodex": "⁧الموسوعة⁩",
       "noSuggestions": "⁧لا اقتراحات⁩",
       "auditionLine": "⁧اسمع هذا السطر⁩",
-      "dismiss": "⁧تجاهل⁩"
+      "dismiss": "⁧تجاهل⁩",
+      "disableRule": "⁧تعطيل هذه القاعدة⁩"
     },
     "linkPrompt": "⁧عنوان الرابط (اتركه فارغًا لإزالة الرابط)⁩",
     "contextMenu.insertImage": "⁧إدراج صورة⁩"
@@ -2602,7 +2607,18 @@
     "fileInto": "⁧تصنيف في مجموعة…⁩",
     "retag": "⁧الوسوم...⁩",
     "collectionPrompt": "⁧إلى أي مجموعة تنتمي هذه؟ اتركه فارغًا لعدم التصنيف.⁩",
-    "tagsPrompt": "⁧وسوم مفصولة بفواصل.⁩"
+    "tagsPrompt": "⁧وسوم مفصولة بفواصل.⁩",
+    "delete": "⁧حذف⁩",
+    "deleteNamed": "⁧حذف {{name}}⁩",
+    "deleteTitle": "⁧حذف الصورة⁩",
+    "deleteConfirm": "⁧حذف {{name}} من المشروع؟ سيُحذف الملف من القرص.⁩",
+    "deleteInUse": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_zero": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_one": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_two": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_few": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_many": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩",
+    "deleteInUse_other": "⁧لا تزال مستخدمة في {{count}} موضع. ستشير هذه المراجع إلى صورة مفقودة.⁩"
   },
   "git": {
     "title": "⁧التحكم بالإصدار⁩",
@@ -2676,7 +2692,25 @@
     "restart": "⁧يلزم إعادة التشغيل⁩",
     "settings": "⁧الإعدادات⁩",
     "installFromFolder": "⁧تثبيت من مجلد…⁩",
+    "installFromGitHub": "⁧تثبيت من GitHub…⁩",
     "installFailed": "⁧فشل التثبيت. تحقق أن المجلد يحتوي على extension.json صالح.⁩",
+    "github": {
+      "dialogTitle": "⁧تثبيت إضافة من GitHub⁩",
+      "dialogHint": "⁧الصق رابط مستودع GitHub. سيُنزّل نوڤالِست أحدث حزمة إصدار ZIP ويثبّتها.⁩",
+      "trustWarning": "⁧الإضافات المثبّتة من GitHub غير مُراجَعة من نوڤالِست، وتعمل بنفس صلاحيات نوڤالِست للوصول إلى مشاريعك وملفاتك. ثبّت الإضافات فقط من مؤلفين تثق بهم.⁩",
+      "urlPlaceholder": "https://github.com/owner/repository",
+      "install": "⁧تثبيت⁩",
+      "errorInvalidUrl": "⁧أدخل رابط مستودع GitHub صالحًا (https://github.com/owner/repo).⁩",
+      "errorNoReleases": "⁧لم يُعثر على إصدارات منشورة لهذا المستودع على GitHub.⁩",
+      "errorNoZipAsset": "⁧أحدث إصدار لا يحتوي على حزمة إضافة بصيغة .zip.⁩",
+      "errorRateLimited": "⁧تم تجاوز حد طلبات GitHub API. يرجى المحاولة لاحقًا.⁩",
+      "errorNetwork": "⁧تعذّر الاتصال بـ GitHub. تحقق من اتصالك بالإنترنت وحاول مجددًا.⁩",
+      "errorUntrustedHost": "⁧يجب أن يكون تنزيل الإصدار عبر HTTPS من GitHub فقط.⁩",
+      "errorInvalidPackage": "⁧الأرشيف المنزّل ليس حزمة إضافة صالحة (ملف extension.json مفقود أو غير صالح).⁩",
+      "errorAlreadyInstalled": "⁧توجد إضافة مثبّتة بهذا المعرّف بالفعل. قم بإلغاء تثبيتها أولًا قبل التثبيت من GitHub.⁩",
+      "errorFileTooLarge": "⁧يتجاوز ملف ZIP الخاص بالإصدار حد التنزيل البالغ 100 ميغابايت.⁩",
+      "errorGeneric": "⁧تعذّر تثبيت الإضافة من GitHub.⁩"
+    },
     "uninstall": "⁧إلغاء التثبيت⁩",
     "uninstallConfirm": "⁧إزالة {{name}}؟ هذا يحذف ملفاته نهائيًا من مجلد الإضافات.⁩",
     "tabInstalled": "⁧المثبَّتة⁩",
@@ -3971,7 +4005,17 @@
     "acceptAll": "⁧قبول الكل⁩",
     "rejectAll": "⁧رفض الكل⁩",
     "mode": "⁧اقترح تعديلات بدل تنفيذها⁩",
-    "showInText": "⁧إظهارها في النص⁩"
+    "showInText": "⁧إظهارها في النص⁩",
+    "review": "⁧مراجعة⁩",
+    "inserted": "⁧إضافة مقترحة⁩",
+    "deleted": "⁧حذف مقترح⁩",
+    "pendingCount": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_zero": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_one": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_two": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_few": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_many": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩",
+    "pendingCount_other": "⁧تعديلات مقترحة في هذا المشهد: {{count}}⁩"
   },
   "scene": {
     "makeInactive": "⁧إخراج من الكتاب⁩",

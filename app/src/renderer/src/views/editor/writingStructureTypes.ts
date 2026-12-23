@@ -6,7 +6,7 @@ type SplitProse = { ref: SceneRef; beforeHtml: string; afterHtml: string; source
 export type StructureCommand =
   | ({ kind: 'splitScene' } & SplitProse)
   | ({ kind: 'splitChapter'; title: string } & SplitProse)
-  | { kind: 'insertChapter'; title: string; beforeChapterGuid: string | null; actName: string | null; dateRange?: ChapterDateRange }
+  | { kind: 'insertChapter'; title: string; beforeChapterGuid: string | null; actName: string | null; dateRange?: ChapterDateRange; initialSceneTitle?: string }
   | { kind: 'insertScene'; chapterGuid: string; title: string; beforeSceneId: string | null }
   | { kind: 'moveScenes'; sceneIds: string[]; targetChapterGuid: string; beforeSceneId: string | null }
   | { kind: 'moveChapters'; chapterGuids: string[]; beforeChapterGuid: string | null; targetActName: string | null }

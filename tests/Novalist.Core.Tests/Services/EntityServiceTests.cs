@@ -86,6 +86,66 @@ public partial class EntityServiceTests : IDisposable
     // ── load / save / delete (generic helpers via Character) ──
 
     [Fact]
+    public async Task DeleteImage_RestrictsPathsAndHandlesMissingFiles()
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() => _sut.DeleteImageAsync(" "));
+        foreach (var path in new[] { "../outside.png", "Images/file.txt", "Images2/file.png", Path.Combine(_bookRoot, "Images", "file.png") })
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.DeleteImageAsync(path));
+
+        using var outside = new TempDir();
+        _project.ActiveBookRoot.Returns(outside.Path);
+        await Assert.ThrowsAsync<InvalidDataException>(() => _sut.DeleteImageAsync("Images/other.png"));
+        _project.ActiveBookRoot.Returns(_bookRoot);
+        var folder = Directory.CreateDirectory(Path.Combine(_bookRoot, "Images", "nested"));
+        var image = Path.Combine(folder.FullName, "a.PNG");
+        await File.WriteAllBytesAsync(image, [1]);
+        if (!OperatingSystem.IsWindows())
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _sut.DeleteImageAsync("images/nested/a.PNG"));
+        Assert.True(await _sut.DeleteImageAsync("Images/nested/a.PNG"));
+        Assert.False(File.Exists(image));
+        Assert.False(await _sut.DeleteImageAsync("Images/nested/a.PNG"));
+
+        _meta.WorldBibleFolder = "WorldBible";
+        Directory.CreateDirectory(Path.Combine(_wbRoot, "Images"));
+        var shared = Path.Combine(_wbRoot, "Images", "shared.jpg");
+        await File.WriteAllBytesAsync(shared, [1]);
+        Assert.True(await _sut.DeleteImageAsync("WorldBible/Images/shared.jpg"));
+        Assert.False(File.Exists(shared));
+    }
+
+    [Fact]
+    public async Task ImageReferences_CountEachSourceOnceEvenWhenNamesRepeat()
+    {
+        Assert.Empty((await _sut.GetImageReferencesAsync(" ")).Sources);
+        const string path = "Images/a&b.png";
+        var image = new EntityImage { Path = path };
+        _book.Name = "Book";
+        _book.CoverImage = path;
+        _meta.Name = "Project";
+        _meta.CoverImage = "bad\0path";
+        _meta.BannerImage = "./Books/Book1/" + path;
+        await _sut.SaveCharacterAsync(new() { Name = "Person", Images = [image, image] });
+        await _sut.SaveLocationAsync(new() { Name = "Place", Images = [image] });
+        await _sut.SaveItemAsync(new() { Name = "Item", Images = [image] });
+        await _sut.SaveLoreAsync(new() { Name = "Lore", Images = [image] });
+        await _sut.SaveCustomEntityTypeAsync(new() { TypeKey = "guild", FolderName = "Guilds" });
+        await _sut.SaveCustomEntityAsync(new() { EntityTypeKey = "guild", Name = "Guild", Images = [image] });
+        var maps = new MapService(_project, new FileService());
+        var map = await maps.CreateMapAsync("Atlas");
+        map.Layers = [new() { Children = [new() { Images = [new() { Path = path }] }] }];
+        await maps.SaveMapAsync(map);
+        var chapter = new ChapterData();
+        var scene = new SceneData { Title = "Place" };
+        _project.GetChaptersOrdered().Returns([chapter]);
+        _project.GetScenesForChapter(chapter.Guid).Returns([scene, new SceneData()]);
+        _project.ReadSceneContentAsync(chapter, scene).Returns("<img src='other'><img src='Images/a&amp;b.png'><img src='Images/a&amp;b.png'>");
+
+        var result = await _sut.GetImageReferencesAsync(path);
+        Assert.Equal(9, result.Count);
+        Assert.Equal(["Book", "Project", "Person", "Place", "Item", "Lore", "Guild", "Atlas", "Place"], result.Sources);
+    }
+
+    [Fact]
     public void ResolveProjectRelativeImage_BookAndWorldBible()
     {
         // A book image path (book-root-relative) resolves under the book folder.
@@ -112,6 +172,19 @@ public partial class EntityServiceTests : IDisposable
         Assert.Equal(2, chars.Count(c => c.Id is "c1" or "c2"));
         Assert.False(chars.First(c => c.Id == "c1").IsWorldBible);
         Assert.True(chars.First(c => c.Id == "c2").IsWorldBible);
+    }
+
+    [Fact]
+    public async Task LoadCharacters_WithholdsWorldBibleWhenABookOverrideCannotBeRead()
+    {
+        WriteBookChar("open", "Local character");
+        WriteBookChar("hidden", "Private override");
+        WriteWbChar("hidden", "World version");
+        var privateOverride = Path.Combine(_bookRoot, _book.CharacterFolder, "hidden.json");
+        var restricted = new EntityService(_project, path => path == privateOverride ? null : path);
+
+        var character = Assert.Single(await restricted.LoadCharactersAsync());
+        Assert.Equal("open", character.Id);
     }
 
     [Fact]

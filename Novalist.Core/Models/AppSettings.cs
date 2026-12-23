@@ -184,6 +184,13 @@ public class AppSettings : IEffectiveSettings
     public List<string> SpellCheckCustomWords { get; set; } = new();
 
     /// <summary>
+    /// Proofing rule IDs the writer explicitly muted (LanguageTool rule IDs or
+    /// Harper lint names). Kept globally so muted rules stay quiet across books.
+    /// </summary>
+    [JsonPropertyName("grammarCheckDisabledRules")]
+    public List<string> GrammarCheckDisabledRules { get; set; } = new();
+
+    /// <summary>
     /// Words the writer wants the style report to count: their own crutches,
     /// or the spellings a series bible fixes. Kept with the settings rather
     /// than the project - a writer's habits follow them from book to book.

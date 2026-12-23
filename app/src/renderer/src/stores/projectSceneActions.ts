@@ -38,7 +38,9 @@ async function readEmptyActOrder(act: string | undefined): Promise<readonly Plan
 
 export async function prepareChapterInsertion(title: string, order?: number, act?: string, dateRange?: ChapterDateRange): Promise<StructureCommand> {
   const acts = await readEmptyActOrder(act)
-  return insertChapterCommand(useProjectStore.getState().chapters, title, order, act, acts, dateRange)
+  const command = insertChapterCommand(useProjectStore.getState().chapters, title, order, act, acts, dateRange)
+  // A new chapter's first scene gets a scene name of its own, in the writer's language.
+  return command.kind === 'insertChapter' ? { ...command, initialSceneTitle: i18n.t('writing.sceneName', { number: 1 }) } : command
 }
 
 export async function prepareChapterAct(chapterGuid: string, act: string): Promise<StructureCommand> {

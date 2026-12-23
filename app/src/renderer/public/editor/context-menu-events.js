@@ -110,6 +110,12 @@ contextMenu.addEventListener('click', (e) => {
     const action = item.getAttribute('data-action');
     if (action === 'addToDictionary') {
         window.sendMessage({ type: 'addToDictionary', word: item.getAttribute('data-word') });
+    } else if (action === 'disableGrammarRule') {
+        window.disableGrammarRule?.(item.getAttribute('data-rule-id'), item.getAttribute('data-rule-name'));
+    } else if (action === 'acceptSuggestion') {
+        window.resolveSuggestionInDom?.(item.getAttribute('data-change-id'), true);
+    } else if (action === 'rejectSuggestion') {
+        window.resolveSuggestionInDom?.(item.getAttribute('data-change-id'), false);
     } else {
         window.applyContextAction(action);
     }

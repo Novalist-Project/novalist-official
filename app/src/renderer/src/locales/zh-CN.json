@@ -1254,7 +1254,11 @@
     "narrationPrepare": "准备",
     "narrationPrepareWithSize": "准备（需下载 {{size}} GB）",
     "narrationWhereDesc": "选角、每个角色的声音以及每行的表演指示，都在“旁白”视图中。",
-    "narrationOpen": "打开旁白"
+    "narrationOpen": "打开旁白",
+    "grammarCheckDisabledRules": "已停用的规则",
+    "grammarCheckDisabledRulesDesc": "从校对建议中关闭的规则。它们在所有项目中保持关闭，直到在此重新启用。",
+    "grammarCheckClearDisabledRules": "全部重新启用",
+    "grammarCheckEnableRule": "重新启用 {{rule}}"
   },
   "hotkeys": {
     "searchPlaceholder": "筛选快捷键...",
@@ -2104,7 +2108,8 @@
       "groupCodex": "档案",
       "noSuggestions": "无建议",
       "auditionLine": "试听这一行",
-      "dismiss": "忽略"
+      "dismiss": "忽略",
+      "disableRule": "停用此规则"
     },
     "linkPrompt": "链接地址（留空则移除链接）",
     "contextMenu.insertImage": "插入图片"
@@ -2628,7 +2633,14 @@
     "fileInto": "归入合集…",
     "retag": "标签…",
     "collectionPrompt": "这张图片属于哪个合集？留空表示不归入任何合集。",
-    "tagsPrompt": "标签，用逗号分隔。"
+    "tagsPrompt": "标签，用逗号分隔。",
+    "delete": "删除",
+    "deleteNamed": "删除 {{name}}",
+    "deleteTitle": "删除图片",
+    "deleteConfirm": "要从项目中删除 {{name}} 吗？该文件将从磁盘中删除。",
+    "deleteInUse": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。",
+    "deleteInUse_one": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。",
+    "deleteInUse_other": "仍有 {{count}} 处在使用。这些引用将指向缺失的图片。"
   },
   "git": {
     "title": "版本控制",
@@ -2727,7 +2739,25 @@
       "noResults": "没有与搜索匹配的扩展。"
     },
     "installFromFolder": "从文件夹安装…",
+    "installFromGitHub": "从 GitHub 安装…",
     "installFailed": "安装失败。请检查文件夹是否包含有效的 extension.json。",
+    "github": {
+      "dialogTitle": "从 GitHub 安装扩展",
+      "dialogHint": "粘贴 GitHub 仓库链接。Novalist 将下载最新发布版本的 ZIP 包并安装。",
+      "trustWarning": "从 GitHub 安装的扩展未经 Novalist 审核，且运行后拥有与 Novalist 相同的项目和文件访问权限。请仅安装来自你信任的作者的扩展。",
+      "urlPlaceholder": "https://github.com/owner/repository",
+      "install": "安装",
+      "errorInvalidUrl": "请输入有效的 GitHub 仓库链接（https://github.com/owner/repo）。",
+      "errorNoReleases": "未找到该 GitHub 仓库的已发布版本。",
+      "errorNoZipAsset": "最新发布版本不包含 .zip 扩展包。",
+      "errorRateLimited": "已超出 GitHub API 请求速率限制，请稍后重试。",
+      "errorNetwork": "无法连接到 GitHub，请检查网络连接后重试。",
+      "errorUntrustedHost": "发行版下载必须通过 HTTPS 托管在 GitHub 上。",
+      "errorInvalidPackage": "下载的压缩包不是有效的扩展包（缺少或无效的 extension.json）。",
+      "errorAlreadyInstalled": "已安装具有此 ID 的扩展。请先卸载现有扩展，再从 GitHub 安装。",
+      "errorFileTooLarge": "发行版 ZIP 包超过了 100 MB 的下载大小限制。",
+      "errorGeneric": "无法从 GitHub 安装该扩展。"
+    },
     "uninstall": "卸载",
     "uninstallConfirm": "移除 {{name}}？这将永久删除其在扩展文件夹中的文件。",
     "settingsTitle": "扩展设置",
@@ -4031,7 +4061,13 @@
     "acceptAll": "全部接受",
     "rejectAll": "全部拒绝",
     "mode": "提出建议而非直接修改",
-    "showInText": "在正文中显示"
+    "showInText": "在正文中显示",
+    "review": "审阅",
+    "inserted": "建议插入",
+    "deleted": "建议删除",
+    "pendingCount": "本场景有 {{count}} 条修订建议",
+    "pendingCount_one": "本场景有 {{count}} 条修订建议",
+    "pendingCount_other": "本场景有 {{count}} 条修订建议"
   },
   "scene": {
     "makeInactive": "移出正文",

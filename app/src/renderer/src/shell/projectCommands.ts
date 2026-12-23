@@ -37,7 +37,7 @@ export const PROJECT_COMMANDS: CommandDef[] = [
     labelKey: 'findReplace.title',
     categoryKey: 'hotkeys.category.project',
     scope: 'project',
-    defaultGesture: 'Ctrl+Shift+F',
+    defaultGesture: 'Ctrl+F',
     available: projectOpen,
     run: () => shell().setFindReplaceOpen(true)
   },

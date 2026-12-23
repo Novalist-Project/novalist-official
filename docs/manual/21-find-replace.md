@@ -5,7 +5,7 @@ Desktop Find & Replace starts with the current writing view and can widen to one
 ## Opening Find & Replace
 
 - The **Search** button (magnifier) on the toolbar, or
-- `Ctrl+Shift+F` (`Cmd+Shift+F` on macOS), or
+- `Ctrl+F` (`Cmd+F` on macOS) — `Ctrl+Shift+F` still works too, unless you have given it to another command — or
 - the command palette (`Ctrl+Shift+P`) → "Find and Replace".
 
 The Find and Replace dialog opens in-window.

@@ -22,7 +22,10 @@ public sealed partial class ManuscriptStructureService
         var index = Destination(chapters.Select(chapter => chapter.Guid).ToArray(), command.BeforeChapterGuid);
         var chapter = await staged.CreateChapterAsync(command.Title.Trim(), insertAtOrder: index + 1);
         chapter.Act = RequireAct(staged, command.ActName);
-        var scene = await staged.CreateSceneAsync(chapter.Guid, command.Title.Trim());
+        var sceneTitle = string.IsNullOrWhiteSpace(command.InitialSceneTitle)
+            ? "Scene 1"
+            : command.InitialSceneTitle.Trim();
+        var scene = await staged.CreateSceneAsync(chapter.Guid, sceneTitle);
         if (command.DateRange is not null) await staged.SetChapterDateRangeAsync(chapter.Guid, command.DateRange);
         await staged.SaveProjectAsync();
         return Reference(staged, chapter.Guid, scene.Id);

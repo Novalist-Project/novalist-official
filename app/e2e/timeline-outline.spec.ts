@@ -53,10 +53,10 @@ test('manage timelines and round-trip an outline from the desktop heading', asyn
         return { canceled: false, filePaths: [paths.input] }
       }
       dialog.showSaveDialog = async (_window: unknown, options?: Electron.SaveDialogOptions) => {
-        if (options?.defaultPath !== 'outline.csv') throw new Error('Unexpected export filename')
+        if (options?.defaultPath !== paths.expectedDefault) throw new Error(`Unexpected export filename: ${options?.defaultPath}`)
         return { canceled: false, filePath: paths.output }
       }
-    }, { input, output })
+    }, { input, output, expectedDefault: join(h.workDir, 'outline.csv') })
     const imported = pane.getByText('Town, at dawn', { exact: true })
     const ending = pane.getByText('Ending', { exact: true })
     await outline.getByRole('button', { name: 'Import Outline' }).click()

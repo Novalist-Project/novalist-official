@@ -106,7 +106,7 @@ for (const [type, leave] of [
         await h.page.evaluate((id) => window.novalistStores.codex.getState().select(id), other.id)
         await expect(content).toHaveText('')
       } else {
-        await h.page.getByRole('textbox', { name: 'Name', exact: true }).click()
+        await h.page.getByRole('textbox', { name: type === 'character' ? 'First Name' : 'Name', exact: true }).click()
       }
       if (leave === 'retry') {
         await expect.poll(() => h.rpc<boolean>('spec/sectionSaveFailed')).toBe(true)

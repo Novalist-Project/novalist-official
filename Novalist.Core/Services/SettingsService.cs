@@ -32,6 +32,7 @@ public class SettingsService : ISettingsService
     {
         ["ar"] = "ar",
         ["de"] = "de",
+        ["it"] = "it",
         ["ru"] = "ru",
         ["zh"] = "zh-CN"
     };

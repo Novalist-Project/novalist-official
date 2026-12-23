@@ -55,6 +55,12 @@ public interface IExtensionGalleryService
     Task InstallExtensionAsync(string zipPath, GalleryEntry entry, GalleryRelease release, CancellationToken ct = default);
 
     /// <summary>
+    /// Extracts a downloaded extension ZIP whose id is read from its root extension.json
+    /// manifest, installs it into the extensions directory, and returns the installed id.
+    /// </summary>
+    Task<string> InstallExtensionFromZipAsync(string zipPath, string repo, string version, CancellationToken ct = default);
+
+    /// <summary>
     /// Deletes the extension folder from the extensions directory.
     /// </summary>
     Task UninstallExtensionAsync(string extensionId, CancellationToken ct = default);
