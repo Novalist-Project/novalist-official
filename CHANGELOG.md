@@ -39,6 +39,7 @@ could encounter in a previously released version.
 
 ### Fixed
 
+- Returning to the writing editor after switching views keeps your place instead of jumping to the top.
 - **+ Chapter** pressed while writing moved the scene you were in, with its text, into the new chapter and left an empty scene named "(2)" behind. It now adds an empty chapter after the current one and leaves every scene where it was.
 - Typing or deleting inside a word underlined by the grammar check could move the caret to the end of the word.
 - Correcting the last letters of an underlined word carried the wavy underline onto the newly typed text.

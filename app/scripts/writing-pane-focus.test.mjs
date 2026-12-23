@@ -130,14 +130,14 @@ test('caret navigation within a manuscript activates its new scene from the prev
   assert.deepEqual(f.errors, [])
 })
 
-function projectionFixture(selection, retainedSelection = selection, paneId = 'pane') {
+function projectionFixture(selection, retainedSelection = selection, paneId = 'pane', registry = { context: { workspaceEpoch: 1 } }) {
   const calls = [], errors = []
   const roots = new Map(['first', 'second'].map((id, index) => [id, { isConnected: true,
     getBoundingClientRect: () => ({ top: index ? 300 : -500, bottom: index ? 900 : -100 }) }]))
   const refs = ['first', 'second'].map(sceneId => ({ bookId: 'book', draftId: 'draft', chapterGuid: 'chapter', sceneId }))
   let domProjection = refs
   const controller = new WritingPaneController(paneId, { ready() {}, selection() {}, projection() {}, structure() {}, error: reason => errors.push(reason) })
-  controller.registry = { context: { workspaceEpoch: 1 } }
+  controller.registry = registry
   controller.references = new Map(refs.map(ref => [ref.sceneId, ref]))
   controller.ready({ configureWritingTextMapping() {}, setWritingContext() {}, setWritingStructureEnabled() {},
     document: { getElementById: () => ({ getBoundingClientRect: () => ({ top: 100, bottom: 700 }) }),
@@ -155,6 +155,30 @@ function projectionFixture(selection, retainedSelection = selection, paneId = 'p
   controller.project(refs)
   return { controller, refs, calls, errors, roots, domProjection: refs => { domProjection = refs } }
 }
+
+for (const visible of [true, false]) test(`returning to writing retains the viewport with a ${visible ? 'visible' : 'scrolled-away'} caret`, () => {
+  const point = { sceneId: visible ? 'second' : 'first', offset: 15, affinity: 'after' }
+  const selection = { anchor: { ...point, offset: 10 }, focus: point }
+  const before = projectionFixture(selection)
+  before.controller.message({ type: 'writingProjectionApplied' })
+  before.controller.dispose()
+  const after = projectionFixture(null, null, 'pane', before.controller.registry)
+  assert.deepEqual(after.calls, [])
+  after.controller.message({ type: 'writingProjectionApplied' })
+  const target = visible ? point : { sceneId: 'second', offset: 0, affinity: 'after' }
+  assert.deepEqual(after.calls, ['focus', { reveal: target, viewportOffset: visible ? 235 : 220 },
+    { selection: visible ? selection : { anchor: target, focus: target } }])
+})
+
+test('opening another scene while away overrides the saved manuscript position', () => {
+  const before = projectionFixture(null)
+  before.controller.message({ type: 'writingProjectionApplied' })
+  before.controller.dispose()
+  useProjectStore.setState(() => ({ editors: { pane: before.refs[0] } }))
+  const after = projectionFixture(null, null, 'pane', before.controller.registry)
+  after.controller.message({ type: 'writingProjectionApplied' })
+  assert.deepEqual(after.calls, [])
+})
 
 test('Focus scene waits for projection application and preserves the caret range inside its target', () => {
   const selection = { anchor: { sceneId: 'second', offset: 12, affinity: 'after' }, focus: { sceneId: 'second', offset: 5, affinity: 'after' } }

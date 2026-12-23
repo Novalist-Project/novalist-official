@@ -23,6 +23,7 @@ function dependencies(view, registry, accepted) {
   const history = { acceptWritingTransaction: (owner, transaction) => { owner.apply(transaction); accepted.push(transaction) } }
   const shared = { findSharedWritingSession: () => undefined }
   const { WritingPaneController } = loadRendererSource('src/views/editor/writingPaneController.ts', {
+    './writingViewPosition': loadRendererSource('src/views/editor/writingViewPosition.ts', { '../../stores/projectStore': store }),
     '../../stores/projectStore': store, '../../stores/shellStore': shellStore,
     '../../stores/writingHistory': history, '../../collaboration/sharedWritingSessions': shared,
     '../../collaboration/SharedWritingHistory': { SharedWritingHistory: class {} },
