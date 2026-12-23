@@ -1,9 +1,27 @@
 import { test, expect, type Page } from '@playwright/test'
-import { dismissTour, enterWriting, launchApp, seedBook } from './harness'
+import { dismissTour, enterWriting, launchApp, seedBook, type Harness } from './harness'
+
+const prose = 'Frost put the kettle on, and Mira watched.'
+
+async function seedNames(h: Harness, givenNames: string[]): Promise<void> {
+  const { page } = h
+  const { chapters: [chapter] } = await seedBook(h, { One: ['A'] }, 'Surnames', false)
+  await h.rpc('scenes/write', [chapter.guid, chapter.scenes[0].id, `<p>${prose}</p>`, prose])
+  for (const given of givenNames) {
+    const made = await h.rpc<{ id: string }>('entities/create', ['character', given])
+    await h.rpc('entities/update', ['character', made.id, { surname: 'Frost' }])
+  }
+  await page.evaluate(() => window.novalistStores.codex.getState().refresh())
+  await dismissTour(page)
+  await enterWriting(page)
+  await page.locator('.binder-scene-row').first().click()
+  const scene = page.frameLocator('.editor-frame').locator('[data-writing-scene]')
+  await expect(scene.locator('p').filter({ hasText: prose })).toBeVisible({ timeout: 30_000 })
+}
 
 async function expectNameHover(page: Page, word: string, recognised: boolean): Promise<void> {
   const editor = page.frameLocator('.editor-frame').locator('#editor')
-  const paragraph = editor.locator('p').filter({ hasText: word }).first()
+  const paragraph = editor.locator('[data-writing-scene] p').filter({ hasText: prose })
   const card = page.locator('.peek-card-anchor')
 
   await expect(editor.locator('[data-writing-scene] > .nv-page')).toHaveCount(1)
@@ -23,6 +41,10 @@ async function expectNameHover(page: Page, word: string, recognised: boolean): P
         const rect = range.getClientRects()[0]
         const x = rect.left + rect.width / 2
         const y = rect.top + rect.height / 2
+        const caret = document.caretRangeFromPoint(x, y)
+        if (caret?.startContainer !== node || !range.isPointInRange(node, caret.startOffset)) {
+          throw new Error(`Hover point missed ${needle}`)
+        }
         const box = el.getBoundingClientRect()
         const editorWindow = window as typeof window & {
           findEntityAtPoint(x: number, y: number): { alias: string } | null
@@ -52,13 +74,7 @@ test('a surname is recognised in the prose', async () => {
   try {
     const page = h.page
 
-    await seedBook(h, { One: ['A'] })
-    await dismissTour(page)
-    await enterWriting(page)
-
-    const mira = await h.rpc<{ id: string }>('entities/create', ['character', 'Mira'])
-    await h.rpc('entities/update', ['character', mira.id, { surname: 'Frost' }])
-    await page.evaluate(() => window.novalistStores.codex.getState().refresh())
+    await seedNames(h, ['Mira'])
 
     // The backend offers the surname as its own target, which is what the editor
     // is handed to look for.
@@ -74,13 +90,6 @@ test('a surname is recognised in the prose', async () => {
     expect(listed[0].firstName).toBe('Mira')
     expect(listed[0].surname).toBe('Frost')
 
-    await page.locator('.binder-scene-row').first().click()
-    const editor = page.frameLocator('.editor-frame').locator('#editor')
-    await expect(editor).toBeVisible({ timeout: 30_000 })
-    await editor.click()
-    await page.keyboard.type('Frost put the kettle on. Nobody called her Mira any more.')
-    await expect(editor).toContainText('kettle', { timeout: 15_000 })
-
     // Both halves of the name, not just the one her friends use.
     await expectNameHover(page, 'Mira', true)
     await expectNameHover(page, 'Frost', true)
@@ -93,22 +102,7 @@ test('a surname two characters share is left alone rather than guessed at', asyn
   try {
     const page = h.page
 
-    await seedBook(h, { One: ['A'] })
-    await dismissTour(page)
-    await enterWriting(page)
-
-    for (const given of ['Mira', 'Tomas']) {
-      const made = await h.rpc<{ id: string }>('entities/create', ['character', given])
-      await h.rpc('entities/update', ['character', made.id, { surname: 'Frost' }])
-    }
-    await page.evaluate(() => window.novalistStores.codex.getState().refresh())
-
-    await page.locator('.binder-scene-row').first().click()
-    const editor = page.frameLocator('.editor-frame').locator('#editor')
-    await expect(editor).toBeVisible({ timeout: 30_000 })
-    await editor.click()
-    await page.keyboard.type('Frost put the kettle on, and Mira watched.')
-    await expect(editor).toContainText('kettle', { timeout: 15_000 })
+    await seedNames(h, ['Mira', 'Tomas'])
 
     // The given name still resolves; the shared surname points at nobody, which
     // is better than pointing at whichever entry happened to be loaded first.
