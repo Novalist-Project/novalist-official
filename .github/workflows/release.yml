@@ -201,6 +201,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
         run: |
           set -uo pipefail
           stage() {
@@ -212,12 +213,13 @@ jobs:
               return 0
             fi
             mkdir -p "resources/extensions/${into}"
-            if ! gh release download "$tag" --repo "$repo" --pattern "$asset" --output /tmp/"$asset" --clobber; then
+            local archive="$RUNNER_TEMP/$asset"
+            if ! gh release download "$tag" --repo "$repo" --pattern "$asset" --output "$archive" --clobber; then
               echo "::warning::${tag} has no ${asset}; packaging without it"
               rmdir "resources/extensions/${into}" 2>/dev/null || true
               return 0
             fi
-            unzip -o /tmp/"$asset" -d "resources/extensions/${into}"
+            "$RELEASE_PYTHON" -m zipfile -e "$archive" "resources/extensions/${into}"
             echo "bundled ${slug} from ${tag}"
           }
           stage Drommedhar/novalist-extensions speech com.novalist.speech.zip Speech
