@@ -21,6 +21,12 @@ could encounter in a previously released version.
 
 ## [Unreleased]
 
+Nothing yet.
+
+---
+
+## [3.9.0] - 2026-12-24
+
 ### Added
 
 - **Help in its own window** — Help → User manual, `F1` and the command palette now open the manual in a separate window on the desktop. Move it beside the manuscript or onto another monitor and keep writing; it remembers its size and place, and asking for help again brings it forward at the page for what you are looking at.
@@ -2031,7 +2037,8 @@ First public release.
 
 ---
 
-[Unreleased]: https://github.com/Drommedhar/novalist-official/compare/v3.8.2...HEAD
+[Unreleased]: https://github.com/Drommedhar/novalist-official/compare/v3.9.0...HEAD
+[3.9.0]: https://github.com/Drommedhar/novalist-official/compare/v3.8.2...v3.9.0
 [3.8.2]: https://github.com/Drommedhar/novalist-official/compare/v3.8.1...v3.8.2
 [3.8.1]: https://github.com/Drommedhar/novalist-official/compare/v3.8.0...v3.8.1
 [3.8.0]: https://github.com/Drommedhar/novalist-official/compare/v3.7.2...v3.8.0

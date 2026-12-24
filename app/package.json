@@ -1,6 +1,6 @@
 {
   "name": "novalist",
-  "version": "3.8.2",
+  "version": "3.9.0",
   "description": "Novalist - a writing app for novelists",
   "main": "./out/main/index.js",
   "private": true,
