@@ -1,4 +1,4 @@
-"""Run the release workflow's metadata step against an isolated Git remote."""
+"""Exercise release workflow scripts with isolated files and Git remotes."""
 
 import json
 import os
@@ -9,6 +9,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import zipfile
 from pathlib import Path
 
 from tools.test_changelog import CHANGELOG, PUBLISHED
@@ -19,6 +20,40 @@ BASH = (
     if os.name == "nt"
     else shutil.which("bash")
 )
+
+
+def release_script(name):
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    step = workflow.split("      - name: " + name + "\n", 1)[1]
+    return textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
+
+
+class BundledExtensionTests(unittest.TestCase):
+    def test_stage_speech_without_unzip(self):
+        with tempfile.TemporaryDirectory(prefix="release test ") as directory:
+            root = Path(directory)
+            with zipfile.ZipFile(root / "speech.zip", "w") as archive:
+                archive.writestr("Locales/en.json", "{}")
+            commands = """
+                unzip() { echo 'unzip: command not found' >&2; return 127; }
+                gh() {
+                    case "$1 $2" in
+                        "release list") echo speech-v1.0 ;;
+                        "release download")
+                            while [[ $# -gt 0 && $1 != --output ]]; do shift; done
+                            cp speech.zip "$2" ;;
+                        *) return 64 ;;
+                    esac
+                }
+            """
+            result = subprocess.run(
+                [BASH, "-ec", textwrap.dedent(commands) + release_script("Stage bundled extensions")],
+                cwd=root, capture_output=True, text=True,
+                env={**os.environ, "RUNNER_TEMP": root.as_posix(), "RELEASE_PYTHON": sys.executable},
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            staged = root / "resources/extensions/Speech/Locales/en.json"
+            self.assertEqual(staged.read_text(encoding="utf-8"), "{}")
 
 
 class ReleaseMetadataTests(unittest.TestCase):
@@ -83,9 +118,7 @@ class ReleaseMetadataTests(unittest.TestCase):
         }, {"GITHUB_REF_NAME": "v" + version, "TEST_PR_URL": existing_pr})
 
     def run_step(self, name, outputs, env=None):
-        workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        step = workflow.split("      - name: " + name + "\n", 1)[1]
-        script = textwrap.dedent(step.split("        run: |\n", 1)[1].split("\n      - name:", 1)[0])
+        script = release_script(name)
         for key, value in outputs.items():
             script = script.replace("${{ steps.version.outputs." + key + " }}", value)
             script = script.replace("${{ steps.calc_version.outputs." + key + " }}", value)
